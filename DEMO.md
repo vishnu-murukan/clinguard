@@ -11,7 +11,7 @@ Replace `PATH_TO_FOLDER` with your data folder. The times are from one Windows l
 | Command | Time | Expected |
 |---|---|---|
 | `python -m pytest` | A few minutes | 247 passed |
-| `python -m clinguard metamorphic --data PATH_TO_FOLDER` | About 25 s | 5 of 5 passed |
+| `python -m clinguard metamorphic --data PATH_TO_FOLDER` | 25 to 50 s | 5 of 5 passed |
 | `python -m clinguard attack --data PATH_TO_FOLDER` | About 30 s | 5 of 5 blocked, known limit got through |
 
 3. Do one practice run of the live commands below. Repeating the same question is always allowed.
@@ -24,7 +24,7 @@ Replace `PATH_TO_FOLDER` with your data folder. The times are from one Windows l
 **Say:** "ClinGuard turns messy patient records into one private dataset. Researchers can count patients, but never see
 one. All the patients here are synthetic."
 
-### 0:20 Run the pipeline (45 s, the command takes about 11 s)
+### 0:20 Run the pipeline (45 s, the command takes 11 to 16 s)
 
 ```
 python -m clinguard run --data PATH_TO_FOLDER --out out
@@ -39,7 +39,7 @@ and scans for leaks."
 decilitre, but 12,773 values were really per litre, so we divide those by 10. For globulin only the label was wrong, so
 dividing would have broken it."
 
-### 1:05 Same answer, three ways (30 s, about 7 s)
+### 1:05 Same answer, three ways (30 s, the command takes 7 to 13 s)
 
 ```
 python -m clinguard verify --data PATH_TO_FOLDER --out out
@@ -50,7 +50,7 @@ python -m clinguard verify --data PATH_TO_FOLDER --out out
 **Say:** "This is SQL before date shifting, SQL after it, and separate pandas code on the raw files. It compares the
 patients, not just the number. Shifting does not change the answer, because all of a patient's dates move together."
 
-### 1:35 Bad inputs (35 s, about 6 s)
+### 1:35 Bad inputs (35 s, the command takes about 6 s)
 
 ```
 python -m clinguard badinputs --data PATH_TO_FOLDER

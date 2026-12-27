@@ -62,7 +62,7 @@ python -m clinguard run --data PATH_TO_FOLDER --out out
 ```
 
 This one command does everything: it cleans the data, builds the private dataset, answers the research question, checks
-the answer with pandas and scans for leaks. On the supplied data it takes about 10 seconds on a laptop and 1.6 GB of
+the answer with pandas and scans for leaks. On the supplied data it takes about 10 to 20 seconds on a laptop and 1.6 GB of
 memory. Put quotes around a path that has spaces.
 
 | File in `out` | What it holds |
