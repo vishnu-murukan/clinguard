@@ -3,7 +3,8 @@
 Turns four raw patient CSV files into one clean, private dataset, and lets researchers
 count patients without seeing individuals.
 
-**Status:** in progress. The pipeline, private store and leak scan work. The query API is not built yet.
+**Status:** in progress. The pipeline, private store, leak scan and query API work. The bad input tests and
+attack simulator are not built yet.
 
 ## Setup (Python 3.11+)
 
@@ -50,5 +51,45 @@ This answers `questions/default.json` with SQL before date shifting, with SQL on
 and with separate pandas code on the raw files. It then checks that all three found the same patients. It
 prints counts only, and exits with an error code if they differ. Use `--file` for another
 question file.
+
+## Ask a question
+
+```
+python -m clinguard question --file questions/hypertension_lisinopril.json
+```
+
+A question is a small JSON file. Every filter is optional:
+
+| Field | Meaning |
+|---|---|
+| `question` | The question in words (required) |
+| `diagnosis_code` | SNOMED code, diagnosed on any date |
+| `drug` | Generic name. Combinations count too |
+| `min_age` | Completed years on the first date of that drug, 0 to 90 |
+| `lab_code`, `lab_unit`, `lab_above` | LOINC code, its unit, and a value the result must be strictly above |
+| `lab_timing` | `after_first_drug_date` (a later day) or `any_time` (the default) |
+
+## Query API
+
+```
+python -m clinguard serve
+```
+
+It runs at `http://127.0.0.1:8000`, on this computer only. Try it in the browser at `/docs`.
+
+| Endpoint | Returns |
+|---|---|
+| `POST /count` | One count. The body is the same filters, without `question` |
+| `GET /research-question` | The default question, its rules and its step-by-step funnel |
+| `GET /quality` | Rows in, kept and removed, per file and rule |
+
+A count that could describe fewer than 10 patients is refused. That includes counts that differ from
+an earlier answer by 1 to 9 patients, so the order of your questions matters. To see how many
+answers are remembered, or to forget them:
+
+```
+python -m clinguard history
+python -m clinguard history --clear
+```
 
 Data: Coherent Data Set, MITRE, CC BY 4.0. It is not included in this repository.

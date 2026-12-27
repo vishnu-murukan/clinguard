@@ -122,9 +122,10 @@ RULES = {
 }
 
 # --- Privacy ---------------------------------------------------------------
-MIN_COUNT = 10             # counts below this are refused
+MIN_COUNT = 10             # the smallest group any count may describe
 MAX_AGE_SHOWN = 90         # ages from here up become one group
 MAX_SHIFT_DAYS = 365       # each patient's dates move by 1 to this many days, either way
 # In the project folder, gitignored, and never inside the output folder.
 STATE_DIR = Path(__file__).parent.parent / ".clinguard"
 SECRET_FILE = STATE_DIR / "secret.key"
+HISTORY_FILE = STATE_DIR / "history.sqlite"  # patient sets behind released counts

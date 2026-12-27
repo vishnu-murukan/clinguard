@@ -74,3 +74,24 @@ An AI coding assistant was used throughout. Only things that really happened are
 **What I changed or rejected**
 - I asked for the birth dates of patients aged 90 or over to be left out.
 - I rejected rewriting the git history to remove my old practice notes.
+
+## Phase 4: query API, guard, question files, funnel
+
+**What AI did**
+- Wrote the guard, history, API, question command and funnel, and their tests.
+- Showed "hidden" with no reason on funnel steps, where the plan had "hidden: small difference".
+- Kept a separate history for each store, so running the pipeline again cannot be used to clear it.
+- Broke the guard on purpose in nine ways. The tests caught eight at first, and all nine after a fix.
+
+**What AI got wrong**
+- Three of its new API tests failed at first. The guard was right and the test data was wrong: a group
+  of 50 was refused because the default funnel had already shown 45 of the same people.
+- Its test for two requests at the same moment still passed with the lock removed, because the two never
+  really overlapped. The test now forces them to.
+- It expected one database thread per test to fix slow parallel tests. Measured, it helped by about a
+  quarter for one run and not visibly for the whole suite.
+
+**What I changed or rejected**
+- I asked for one guard for the API, the command and the funnel, and for the default question to be
+  released first.
+- I asked for the effect of the run date on blank birth dates to be documented.

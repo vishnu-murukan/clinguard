@@ -1,0 +1,6 @@
+{
+  "question": "How many patients with hypertension were aged 50 or over when they started lisinopril?",
+  "diagnosis_code": "59621000",
+  "drug": "lisinopril",
+  "min_age": 50
+}

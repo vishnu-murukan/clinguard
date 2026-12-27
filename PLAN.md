@@ -92,7 +92,8 @@ clinguard/
   privacy.py      made-up IDs, date shifting, age grouping
   leakscan.py     searches every output for original values
   store.py        writes the private DuckDB file
-  query.py        cohort logic and the small-count guard
+  query.py        cohort logic
+  guard.py        small-count guard and query history
   api.py          FastAPI endpoints
   question.py     loads a question file and explains the result
   report.py       run report: lineage, rule counts, checks
@@ -166,7 +167,7 @@ A research question is a small JSON file: drug, diagnosis code, minimum age, lab
 
 Each answer comes with a plain explanation of the codes, date rule and cutoff, plus a step-by-step cohort funnel.
 
-**The funnel can leak.** If one step has 100 patients and the next has 95, it reveals a group of 5. Send every step through the small-count guard, and also hide any step that differs from the previous visible step by 1 to 9 patients. Show "hidden: small difference" instead.
+**The funnel can leak.** If one step has 100 patients and the next has 95, it reveals a group of 5. Send every step through the small-count guard, and also hide any step that differs from the previous visible step by 1 to 9 patients. Show only "hidden" instead, because the reason would be a clue.
 
 ### My own feature: privacy attack simulator
 

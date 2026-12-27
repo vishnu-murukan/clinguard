@@ -2,11 +2,11 @@
 import argparse
 import sys
 
-from . import pipeline, query, question, report
+from . import guard, pipeline, question, report
 from .ingest import DataError
 
 # Commands still to come, and the phase that builds each one.
-PLANNED = {"question": 4, "serve": 4, "badinputs": 5, "attack": 6}
+PLANNED = {"badinputs": 5, "attack": 6}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -24,8 +24,16 @@ def build_parser() -> argparse.ArgumentParser:
 
     ask = commands.add_parser("question", help="answer a question file")
     ask.add_argument("--file", required=True, help="question JSON file")
+    ask.add_argument("--out", default="out", help="folder holding the private store (default: out)")
 
-    commands.add_parser("serve", help="start the query API")
+    serve = commands.add_parser("serve", help="start the query API on this computer")
+    serve.add_argument("--out", default="out", help="folder holding the private store (default: out)")
+    serve.add_argument("--port", type=int, default=8000)
+
+    history = commands.add_parser("history", help="how many counts the guard remembers")
+    history.add_argument("--out", default="out", help="folder holding the private store (default: out)")
+    history.add_argument("--clear", action="store_true", help="forget them; the default question is released again")
+
     commands.add_parser("badinputs", help="run the bad input tests")
     commands.add_parser("attack", help="run the privacy attack simulator")
     return parser
@@ -40,19 +48,49 @@ def run(args) -> int:
 def verify(args) -> int:
     print(question.load(args.file).question)
     found = pipeline.check(args.data, args.out, args.file)
-    for way, patients in found.items():
-        print(f"  {way + ':':<30} {query.show_count(patients)}")
     first, *others = found.values()
-    same = all(patients == first for patients in others)
-    print(f"  {'Same set of patients:':<30} {'yes' if same else 'NO'}")
-    if not same:
+    if any(patients != first for patients in others):
+        print("  Same set of patients: NO, so no count is shown.")
         print("  If the data or the secret key has changed, run the pipeline again first.")
-    return 0 if same else 1
+        return 1
+    answer = guard.as_text(guard.GuardedStore(args.out).release_set(first))
+    for way in found:
+        print(f"  {way + ':':<30} {answer}")
+    print(f"  {'Same set of patients:':<30} yes")
+    return 0
+
+
+def ask_question(args) -> int:
+    ask = question.load(args.file)
+    funnel = guard.GuardedStore(args.out).funnel(ask)
+    print(ask.question)
+    print(f"\nAnswer: {guard.as_text(funnel[-1]['count'])}\n")
+    print("How it was counted:", *question.explain(ask), sep="\n  - ")
+    print("\nStep by step:", *guard.funnel_lines(funnel), sep="\n")
+    return 0
+
+
+def serve(args) -> int:
+    import uvicorn
+
+    from .api import create_app
+    guard.GuardedStore(args.out).history_size()  # stop now if there is no store
+    uvicorn.run(create_app(args.out), host="127.0.0.1", port=args.port)
+    return 0
+
+
+def history(args) -> int:
+    guarded = guard.GuardedStore(args.out)
+    if args.clear:
+        guarded.clear_history()
+        print("History cleared. The default question was released again first.")
+    print(f"Released patient sets remembered for this store: {guarded.history_size()}")
+    return 0
 
 
 def main() -> int:
     args = build_parser().parse_args()
-    built = {"run": run, "verify": verify}
+    built = {"run": run, "verify": verify, "question": ask_question, "serve": serve, "history": history}
     if args.command in built:
         try:
             return built[args.command](args)

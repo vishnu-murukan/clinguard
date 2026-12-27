@@ -3,7 +3,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from . import config, normalize
+from . import config, guard, normalize
 from .ingest import DataError
 
 FILES = list(config.REQUIRED_COLUMNS)
@@ -132,8 +132,10 @@ def _privacy_text(report: dict) -> list[str]:
     lines = ["", "## Research question, from the private store", "", asked["question"], "",
              f"- Answer: {asked['answer']}",
              f"- pandas finds the same patients: {'yes' if asked['pandas_finds_the_same_patients'] else 'NO'}",
+             "", "```", *guard.funnel_lines(asked["funnel"]), "```",
              "", "## Privacy", "",
-             f"- Birth dates left out (patients aged 90 or over): {kept['birth_dates_left_out']:,}",
+             f"- Birth dates left out (90 or over in the records, or today, {report['run_date']}, if no "
+             f"death is recorded): {kept['birth_dates_left_out']}",
              f"- Record dates replaced by day order (at age 90 or over): {hidden:,}"]
     if "leak_scan" in report:
         scan = report["leak_scan"]

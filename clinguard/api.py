@@ -1,1 +1,73 @@
-"""FastAPI endpoints. Counts only, never records."""
+"""The query API. It returns counts and rules only: no records, IDs or dates."""
+import json
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from . import config, question
+from .guard import REFUSAL, GuardedStore
+from .ingest import DataError
+
+
+def create_app(out: str | Path, history_file: str | Path = config.HISTORY_FILE) -> FastAPI:
+    app = FastAPI(title="ClinGuard", description="Count patients without seeing individuals.")
+    guarded = GuardedStore(out, history_file)
+
+    @app.post("/count")
+    def count(filters: question.Filters):
+        """Count the patients who match every filter given."""
+        n = guarded.count(filters)
+        if n is None:
+            return JSONResponse({"refused": REFUSAL}, status_code=403)
+        return {"count": n}
+
+    @app.get("/research-question")
+    def research_question():
+        """The default question, its rules and its step-by-step funnel."""
+        ask = question.load()
+        funnel = guarded.funnel(ask)
+        answer = funnel[-1]["count"]
+        return {"question": ask.question,
+                **({"refused": REFUSAL} if answer is None else {"count": answer}),
+                "how_it_was_counted": question.explain(ask),
+                "funnel": [step if step["count"] is not None else {"step": step["step"], "hidden": True}
+                           for step in funnel]}
+
+    @app.get("/quality")
+    def quality():
+        """Rows in, kept and removed, and rows per rule."""
+        path = Path(out) / "run_report.json"
+        if not path.is_file():
+            raise DataError("there is no run report; run the pipeline first")
+        return hide_small_rows(json.loads(path.read_text(encoding="utf-8")))
+
+    @app.exception_handler(RequestValidationError)
+    def bad_request(_: Request, error: RequestValidationError):
+        return JSONResponse({"rejected": question.describe_errors(error.errors())}, status_code=422)
+
+    @app.exception_handler(DataError)
+    def not_ready(_: Request, error: DataError):
+        return JSONResponse({"error": str(error)}, status_code=503)
+
+    return app
+
+
+def hide_small_rows(report: dict) -> dict:
+    """Row totals, with 1 to 9 hidden. If a removal is hidden, so is `kept`, or subtracting shows it."""
+    hidden = f"fewer than {config.MIN_COUNT}"
+
+    def small(n: int) -> bool:
+        return 0 < n < config.MIN_COUNT
+
+    files = {}
+    for name, rows in report["files"].items():
+        removed = [n for key, n in rows.items() if key not in ("rows_in", "kept")]
+        files[name] = {key: hidden if small(n) else n for key, n in rows.items()}
+        if any(map(small, removed)):
+            files[name]["kept"] = "hidden"
+    rules = [{"rule": r["rule"], "severity": r["severity"], "action": r["action"],
+              "rows": {name: hidden if small(n) else n for name, n in r["rows"].items()}}
+             for r in report["rules"]]
+    return {"files": files, "rules": rules}

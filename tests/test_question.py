@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from clinguard import ingest, pipeline, query, question, verify
+from clinguard import ingest, pipeline, question, verify
 from conftest import PATIENT, SECRET, Run, write_folder
 
 ME = {PATIENT["Id"]}  # turned into the made-up ID before comparing
@@ -125,6 +125,16 @@ def test_day_order_still_works_at_90_or_over(ask, born, lab, found):
     assert ask(patients=[PATIENT | {"BIRTHDATE": born}], observations=[{"DATE": lab, "VALUE": "9"}]) == found
 
 
+@pytest.mark.parametrize("born, min_age, found", [
+    ("1930-01-01", 90, ME),      # 90 on the first dose
+    ("1930-01-02", 90, NOBODY),  # 89 on the first dose and 90 at the lab the next day
+    ("1930-01-02", 89, ME),      # the same patient crosses 90 between dose and lab
+    ("1920-01-01", 90, ME),      # 100, stored as 90
+])
+def test_age_filter_around_90(ask, tmp_path, born, min_age, found):
+    assert ask(file=edited(tmp_path, min_age=min_age), patients=[PATIENT | {"BIRTHDATE": born}]) == found
+
+
 # --- The question file and the check itself --------------------------------
 
 def edited(tmp_path, **changes):
@@ -142,18 +152,30 @@ def test_editing_the_file_changes_the_question(ask, tmp_path):
     assert ask(file=edited(tmp_path, lab_timing="any_time"), observations=early) == ME
 
 
+def test_filters_are_optional_in_both_versions(ask, tmp_path):
+    def only(name, **filters):
+        path = tmp_path / name
+        path.write_text(json.dumps({"question": "test"} | filters), encoding="utf-8")
+        return path
+
+    other = {"Id": "test-patient-b"}
+    both = [PATIENT, other]
+    lab = {"lab_code": "4548-4", "lab_unit": "%", "lab_above": 5}
+    assert ask(file=only("a.json"), patients=both) == ME | {other["Id"]}
+    assert ask(file=only("b.json", diagnosis_code="44054006"), patients=both) == ME
+    assert ask(file=only("c.json", drug=" Metformin "), patients=both) == ME
+    assert ask(file=only("d.json", **lab), patients=both, medications=[]) == ME
+
+
 @pytest.mark.parametrize("changes", [
     {"min_age": "18"}, {"min_age": True}, {"lab_timing": "sometimes"},
-    {"lab_unit": "mmol/mol"}, {"extra": 1},
+    {"lab_unit": "mmol/mol"}, {"extra": 1}, {"min_age": 91}, {"min_age": -1}, {"min_age": 18.5},
+    {"lab_above": "5.7"}, {"lab_above": float("nan")}, {"lab_code": None}, {"drug": None},
+    {"drug": "metformin'; DROP TABLE patients; --"}, {"diagnosis_code": "1 OR 1=1"}, {"question": ""},
 ])
 def test_bad_question_file_is_refused(tmp_path, changes):
     with pytest.raises(ingest.DataError):
         question.load(edited(tmp_path, **changes))
-
-
-def test_small_counts_are_never_shown():
-    assert query.show_count(set(range(9))) == "fewer than 10"
-    assert query.show_count(set(range(10))) == "10"
 
 
 def test_pandas_version_shares_no_code_with_the_project():
@@ -161,4 +183,4 @@ def test_pandas_version_shares_no_code_with_the_project():
     imported = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
     imported |= {"." * node.level + (node.module or "") for node in ast.walk(tree)
                  if isinstance(node, ast.ImportFrom)}
-    assert imported == {"json", "pathlib", "numpy", "pandas"}
+    assert imported == {"json", "re", "pathlib", "numpy", "pandas"}

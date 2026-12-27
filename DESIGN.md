@@ -38,8 +38,7 @@ and the high group averages 70.08. That fits 7.0 g/dL, not 70.
 - **Limit:** it does not know brand names or the globulin and total protein fixes, so it cannot
   confirm a question that depends on those. Such a question would normally show up as a mismatch.
 - Someone born on 29 February turns 18 on 1 March in a year without a 29 February.
-- `verify` hides counts under the minimum, but it is a tool for the data operator. It does not stop
-  someone comparing two similar questions; the query API has to do that.
+- `verify` shows its count through the same guard as the API, and shows none if the versions differ.
 
 ## Privacy
 
@@ -53,6 +52,10 @@ and the high group averages 70.08. That fits 7.0 g/dL, not 70.
   age of 80 on one record and a date 15 years later on another still give 95. So records at 90
   or over keep no date, only the order of the days (`day_after_90`). "On a later day" can still be
   answered exactly. The cost is that researchers cannot measure time gaps at that age.
+- **The number of blank birth dates depends on the run date.** A living patient who would be 90 or over
+  today has no birth date in the store, even if their last record was at 80. So a later run on
+  the same files can blank more birth dates. The run report shows the date used. Answers do not
+  change, because they use the stored ages.
 - **No link back:** the store has no row numbers and is sorted by made-up ID.
 - **Files appear in the output folder only after the leak scan passes.** Until then they wait in a
   subfolder that is always removed at the end.
@@ -72,3 +75,33 @@ and the high group averages 70.08. That fits 7.0 g/dL, not 70.
 The store is still about single people. Someone who knew several facts about a patient, such as rare
 diagnoses and the gaps between them, might recognise them. So the file is for the data operator,
 and researchers only get counts.
+
+## The small-count guard
+
+All counts of patients go through one class in `guard.py`: the API, the `question` and `verify`
+commands, the funnel and the run report. A count is refused if any of these is true:
+
+1. It is under 10, including 0.
+2. It leaves out 1 to 9 patients of the whole dataset.
+3. Its set of patients differs by 1 to 9 people from any set released before.
+
+- **Sets, not sizes.** Two groups of 100 can differ by one person. Only the sets show that, so the
+  history keeps sets of made-up IDs in `.clinguard/history.sqlite`, which the API never serves.
+- **One refusal text.** It does not say which rule was broken, because that would be a clue.
+- **Check and save under one lock,** so two requests at the same moment cannot both get through.
+- **The default question goes first** on a new store, with its funnel. Otherwise a similar query could
+  block it. Its answer is released before its steps.
+- **The history belongs to a store.** The same files and key give the same store, so running the pipeline
+  again does not clear it. New data or a new key starts an empty history. The only other way is
+  `history --clear` on this computer.
+- **A hidden funnel step** says only "hidden".
+- **`/quality` counts rows, not patients.** It hides 1 to 9 rows removed, and then hides `kept` too,
+  because subtracting would show the number.
+
+**What it costs.** Honest questions get refused too. After one cutoff is answered, a slightly different
+cutoff may not be. The order of questions changes what is answered.
+
+**What can still leak.** Several people sharing answers are covered, since the history is shared. But a long
+series of overlapping counts, each 10 or more apart, can still be combined to work out a small group.
+A refusal also says a little: that something is under 10. In production I would add a query budget for
+each user, fixed age and lab categories, and random noise (differential privacy).

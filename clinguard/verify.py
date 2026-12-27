@@ -10,6 +10,7 @@ Limit: it does not know brand names or the globulin and total protein unit fixes
 it can only confirm questions that do not depend on those.
 """
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -49,17 +50,29 @@ def _with_dates(rows, date_column, births):
 def cohort(folder, question_file) -> set[str]:
     ask = json.loads(Path(question_file).read_text(encoding="utf-8"))
     births = _births(folder)
+    found = set(births.index)
+    first = None
 
-    conditions = _read(folder, "conditions", ["START", "PATIENT", "CODE"])
-    conditions = conditions[conditions["CODE"].str.strip() == ask["diagnosis_code"]]
-    diagnosed = set(_with_dates(conditions, "START", births)["owner"])
+    if ask.get("diagnosis_code"):
+        rows = _read(folder, "conditions", ["START", "PATIENT", "CODE"])
+        rows = rows[rows["CODE"].str.strip() == ask["diagnosis_code"]]
+        found &= set(_with_dates(rows, "START", births)["owner"])
 
-    drugs = _read(folder, "medications", ["START", "PATIENT", "CODE", "DESCRIPTION"])
-    named = drugs["DESCRIPTION"].str.contains(rf"\b{ask['drug']}\b", case=False, regex=True)
-    drugs = _with_dates(drugs[named & (drugs["CODE"].str.strip() != "")], "START", births)
-    first = drugs.sort_values("day").drop_duplicates("owner").set_index("owner")
-    old_enough = first[(first["day"] - first["birth"]) // 10000 >= ask["min_age"]]
+    if ask.get("drug"):
+        rows = _read(folder, "medications", ["START", "PATIENT", "CODE", "DESCRIPTION"])
+        word = rf"\b{re.escape(ask['drug'].strip())}\b"
+        named = rows["DESCRIPTION"].str.contains(word, case=False, regex=True)
+        rows = _with_dates(rows[named & (rows["CODE"].str.strip() != "")], "START", births)
+        first = rows.sort_values("day").drop_duplicates("owner").set_index("owner")
+        age = (first["day"] - first["birth"]) // 10000
+        found &= set(first.index[age >= (ask.get("min_age") or 0)])
 
+    if ask.get("lab_code"):
+        found &= set(_high_labs(folder, ask, births, first)["owner"])
+    return found
+
+
+def _high_labs(folder, ask, births, first):
     labs = _read(folder, "observations", ["DATE", "PATIENT", "CODE", "VALUE", "UNITS"])
     labs = _with_dates(labs[labs["CODE"].str.strip() == ask["lab_code"]], "DATE", births)
     unit = labs["UNITS"].str.strip()
@@ -68,7 +81,6 @@ def cohort(folder, question_file) -> set[str]:
         value = value.where(unit != "mmol/mol", (value * 0.09148 + 2.152).round(2))
         unit = unit.replace("mmol/mol", "%")
     high = labs[(unit == ask["lab_unit"]) & (value > ask["lab_above"])]
-    if ask["lab_timing"] == "after_first_drug_date":
+    if ask.get("lab_timing") == "after_first_drug_date":
         high = high[high["day"] > high["owner"].map(first["day"])]
-
-    return set(old_enough.index) & diagnosed & set(high["owner"])
+    return high

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import duckdb
 
-from . import ingest, normalize, privacy, query, question, report, store, verify
+from . import config, guard, ingest, normalize, privacy, query, question, report, store, verify
 from .ingest import DataError
 from .leakscan import LeakScanner
 
@@ -27,7 +27,8 @@ def clean(con: duckdb.DuckDBPyConnection, data: str, today: date) -> dict[str, d
 
 
 def run(con, data: str, out: str, today: date | None = None,
-        secret: bytes | None = None, shift_dates: bool = True) -> dict:
+        secret: bytes | None = None, shift_dates: bool = True,
+        history_file: str | Path = config.HISTORY_FILE) -> dict:
     """The whole pipeline. Nothing appears in `out` unless the leak scan finds no leak."""
     today = today or date.today()
     folder, building = Path(out), Path(out) / BUILDING
@@ -39,10 +40,11 @@ def run(con, data: str, out: str, today: date | None = None,
     shutil.rmtree(building, ignore_errors=True)
     building.mkdir(parents=True)
     try:
-        store.write(con, building, disguise, today, shift_dates)
+        checksums = [info["sha256"] for info in inputs.values()]
+        store.write(con, building, disguise, today, checksums, shift_dates)
         result = report.build(con, inputs, today)
         result["private_store"] = _describe(building)
-        result["research_question"] = _answer(building, data, disguise)
+        result["research_question"] = _answer(building, data, disguise, history_file)
         report.write_logs(con, building)
         report.write(result, building)
 
@@ -80,10 +82,11 @@ def _describe(folder: Path) -> dict:
     try:
         hidden = {name: con.execute(f"SELECT count(*) FROM {name} WHERE day_after_90 > 0").fetchone()[0]
                   for name in ("conditions", "medications", "observations")}
+        left_out = con.execute("SELECT count(*) FROM patients WHERE birth_date IS NULL").fetchone()[0]
         return {
             "columns": store.columns(con),
-            "birth_dates_left_out": con.execute(
-                "SELECT count(*) FROM patients WHERE birth_date IS NULL").fetchone()[0],
+            "birth_dates_left_out": f"{left_out:,}" if left_out >= config.MIN_COUNT
+                                    else f"fewer than {config.MIN_COUNT}",
             "record_dates_left_out_at_90_plus": hidden,
         }
     finally:
@@ -103,11 +106,12 @@ def _pandas_cohort(data: str, question_file, disguise: privacy.Disguise) -> set[
     return {disguise.made_up_id("PAT", patient) for patient in verify.cohort(data, question_file)}
 
 
-def _answer(folder: Path, data: str, disguise: privacy.Disguise) -> dict:
+def _answer(folder: Path, data: str, disguise: privacy.Disguise, history_file) -> dict:
     asked = question.load()
-    patients = _ask_store(folder, asked)
-    return {"question": asked.question, "answer": query.show_count(patients),
-            "pandas_finds_the_same_patients": patients == _pandas_cohort(data, question.DEFAULT_FILE, disguise)}
+    funnel = guard.GuardedStore(folder, history_file).funnel(asked)
+    same = _ask_store(folder, asked) == _pandas_cohort(data, question.DEFAULT_FILE, disguise)
+    return {"question": asked.question, "answer": guard.as_text(funnel[-1]["count"]),
+            "funnel": funnel, "pandas_finds_the_same_patients": same}
 
 
 def check(data: str, out: str, question_file, secret: bytes | None = None) -> dict[str, set[str]]:

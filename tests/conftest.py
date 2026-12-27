@@ -2,10 +2,15 @@
 import csv
 from datetime import date
 
+import duckdb
 import pytest
 
 from clinguard import config, pipeline, store
 from clinguard.privacy import Disguise
+
+# Test tables are tiny, so one thread each. This keeps test files fast when run side by side.
+_connect = duckdb.connect
+duckdb.connect = lambda *args, **options: _connect(*args, **options | {"config": {"threads": 1}})
 
 DEFAULTS = {
     "patients": {"BIRTHDATE": "1960-05-10", "SSN": "999-00-0001", "FIRST": "Testfirst",
@@ -42,7 +47,8 @@ class Run:
         self.con = pipeline.connect()
         self.con.execute(f"SET TimeZone = '{time_zone}'")
         self.out = out
-        self.report = pipeline.run(self.con, str(folder), str(out), TODAY, secret, shift_dates)
+        self.history = out.parent / "state" / "history.sqlite"
+        self.report = pipeline.run(self.con, str(folder), str(out), TODAY, secret, shift_dates, self.history)
         self.disguise = Disguise(secret)
 
     def private(self, sql):
