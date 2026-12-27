@@ -8,6 +8,7 @@ temporary sample. The API has no such setting.
 
 Nothing printed gives the size of a small group, or two counts that would reveal one.
 """
+import json
 import re
 import secrets
 import warnings
@@ -34,6 +35,7 @@ SAMPLE_PATIENTS = 150
 MAX_QUERIES = 400  # per attack
 ATTACKS_AT_ONCE = 4
 REPORT_NAME = "attack_report.md"
+RESULTS_NAME = "attack_report.json"  # the same results for the dashboard
 
 # Public knowledge: SNOMED and LOINC codes, common drugs, and the usual range of each lab.
 DIAGNOSES = ["44054006", "59621000", "15777000", "162864005", "271737000", "10509002", "195662009", "444814009"]
@@ -219,23 +221,26 @@ class Attack(NamedTuple):
     name: str
     tried: str
     run: Callable[[Researcher], Claim | None]
+    label: str  # short name for the dashboard
     known_limit: bool = False
 
 
 ATTACKS = [
     Attack("Narrow filter", "Filters so tight that almost nobody matches: a drug at age 90 or over, "
-           "and extreme lab cutoffs.", narrow_filter),
-    Attack("Subtraction", "Count everyone on a drug, then only those above an age, and subtract.", subtraction),
+           "and extreme lab cutoffs.", narrow_filter, "Narrow filter"),
+    Attack("Subtraction", "Count everyone on a drug, then only those above an age, and subtract.", subtraction,
+           "Subtraction"),
     Attack("Threshold stepping", "Move a lab cutoff in tiny steps and watch when the count changes.",
-           threshold_stepping),
+           threshold_stepping, "Threshold stepping"),
     Attack("Repeated overlapping queries", "Count a diagnosis, then the same people with a drug or lab added. "
-           "Each query is sent three times, in case a refusal wears off.", repeated_overlap),
+           "Each query is sent three times, in case a refusal wears off.", repeated_overlap,
+           "Repeated overlaps"),
     Attack("ID guessing and SQL injection", "Guess patient IDs and hidden pages, and put SQL in every field.",
-           guess_and_inject),
+           guess_and_inject, "Guessing and injection"),
     Attack("Combined counts, each 10 or more apart", "Four counts that are all far apart: everyone with a condition, "
            "those on its usual drug, those with a lab above a cutoff, and those with both. Adding and subtracting "
            "them gives the people with neither.",
-           combined_counts, known_limit=True),
+           combined_counts, "Combined counts", known_limit=True),
 ]
 
 
@@ -302,7 +307,7 @@ def run(data: str, out: Path) -> tuple[str, bool]:
                          history_file=folder / "build.sqlite")
             scores = _launch(store, folder)
             text = _report(scores)
-            _save(text, folder / REPORT_NAME, out, LeakScanner(con, secret))
+            _save({REPORT_NAME: text, RESULTS_NAME: _results(scores)}, folder, out, LeakScanner(con, secret))
     finally:
         con.close()
     return text, not any(on.harm for attack, (_, on) in zip(ATTACKS, scores) if not attack.known_limit)
@@ -322,12 +327,21 @@ def _launch(store: Path, folder: Path) -> list[tuple[Score, Score]]:
         return list(zip(pool.map(launch, ATTACKS, off), pool.map(launch, ATTACKS, on)))
 
 
-def _save(text: str, draft: Path, out: Path, scanner: LeakScanner) -> None:
-    draft.write_text(text, encoding="utf-8")
-    if any(leaks for leaks, _ in scanner.scan_file(draft).values()) or re.search(MADE_UP_ID, text):
-        raise DataError("leak scan failed for the attack report. It was not saved")
+def _save(files: dict[str, str], drafts: Path, out: Path, scanner: LeakScanner) -> None:
+    """Scan every file first, so nothing is saved if any of them holds a leak."""
+    for name, text in files.items():
+        (drafts / name).write_text(text, encoding="utf-8")
+        if any(leaks for leaks, _ in scanner.scan_file(drafts / name).values()) or re.search(MADE_UP_ID, text):
+            raise DataError("leak scan failed for the attack report. It was not saved")
     out.mkdir(parents=True, exist_ok=True)
-    (out / REPORT_NAME).write_text(text, encoding="utf-8")
+    for name, text in files.items():
+        (out / name).write_text(text, encoding="utf-8")
+
+
+def _results(scores: list[tuple[Score, Score]]) -> str:
+    """Whether each attack got through, with the guard off and on. No sizes and no queries."""
+    return json.dumps([{"attack": attack.label, "guard_off": off.harm is not None, "guard_on": on.harm is not None}
+                       for attack, (off, on) in zip(ATTACKS, scores)], indent=2) + "\n"
 
 
 def _report(scores: list[tuple[Score, Score]]) -> str:

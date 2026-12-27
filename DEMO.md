@@ -10,12 +10,13 @@ Replace `PATH_TO_FOLDER` with your data folder. The times are from one Windows l
 
 | Command | Time | Expected |
 |---|---|---|
-| `python -m pytest` | A few minutes | 247 passed |
+| `python -m pytest` | A few minutes | 261 passed |
 | `python -m clinguard metamorphic --data PATH_TO_FOLDER` | 25 to 50 s | 5 of 5 passed |
 | `python -m clinguard attack --data PATH_TO_FOLDER` | About 30 s | 5 of 5 blocked, known limit got through |
 
 3. Do one practice run of the live commands below. Repeating the same question is always allowed.
-4. Open `out/attack_report.md` in your editor, ready to show.
+4. In a second terminal, activate the environment, run `python -m clinguard serve` and open `http://127.0.0.1:8000`. Check
+   that the Privacy page shows the attacks.
 
 ## Live
 
@@ -38,6 +39,8 @@ and scans for leaks."
 **Say, scrolling up to the rules table:** "Every rule shows how many rows it touched. Total protein was labelled grams per
 decilitre, but 12,773 values were really per litre, so we divide those by 10. For globulin only the label was wrong, so
 dividing would have broken it."
+
+**Show:** reload the dashboard's Overview page. It has the same answer, with each step as a bar.
 
 ### 1:05 Same answer, three ways (30 s, the command takes 7 to 13 s)
 
@@ -63,12 +66,12 @@ find one patient is refused. So is a second query that differs from the first by
 
 ### 2:10 Attacks (40 s)
 
-Show `out/attack_report.md`, made earlier.
+Show the dashboard's Privacy page. The full text is in `out/attack_report.md`.
 
-**Expected:** attacks 1 to 5 `BLOCKED`, attack 6 `GOT THROUGH`.
+**Expected:** five attacks `Blocked`, and `Combined counts` in red as `Got through`.
 
 **Say:** "This plays a dishonest researcher, with the guard off and then on. Five attacks are blocked. ID guessing and SQL
-injection fail even without the guard, so it gets no credit for those. Attack 6 gets through. It combines four counts that
+injection fail even without the guard, so it gets no credit for those. The last one, attack 6, gets through. It combines four counts that
 are far apart, and the guard compares only two at a time. In production I would check combinations, limit queries per user
 and add random noise."
 
@@ -80,7 +83,9 @@ and add random noise."
 
 | Problem | Do this |
 |---|---|
+| The dashboard says Unavailable | Run the pipeline, then click Retry |
+| The Privacy page says Not run | Run the `attack` command, then reload |
 | `No module named ...` | Activate the environment again |
 | `the data folder is missing: ...` | Point to the folder that holds the four CSV files |
 | `the output folder holds ... file(s) this program did not make` | Use a new folder, such as `--out out2`, in both commands |
-| A new question is refused | See section 5 of the README, about `demo` |
+| A new question is refused | See section 6 of the README, about `demo` |

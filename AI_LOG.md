@@ -173,4 +173,17 @@ Only things that really happened are recorded here. Below, "AI" means Claude Cod
 
 **What I changed or rejected**
 - Rejected fixing attack 6 at the last minute.
-- Rejected building a dashboard.
+- Rejected building a dashboard at this point. I changed this later, see Phase 9.
+
+## Phase 9: dashboard
+
+**What AI did**
+- Built the four pages in plain HTML, CSS and JavaScript, served by the existing API, and wrote their tests.
+- Opened the page in a real browser, compared every number with the reports, and typed HTML and SQL into the fields.
+
+**What AI got wrong**
+- The first "By file" table was too wide for its panel. The browser check found it. Fixed.
+
+**What I changed or rejected**
+- Changed my earlier decision and had the dashboard built, on a separate branch.
+- Required every patient count to go through the guard, and attack 6 to be shown in red.

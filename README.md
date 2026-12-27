@@ -71,7 +71,7 @@ memory. Put quotes around a path that has spaces.
 | `run_report.md`, `run_report.json` | Rows per file and rule, the answer, the leak scan. Totals only |
 | `reject_log.csv` | Every removed row: file, row number, rule, reason, action |
 | `change_log.csv` | Every kept row that was flagged or had its unit fixed |
-| `attack_report.md` | Written by the `attack` command |
+| `attack_report.md`, `attack_report.json` | Written by the `attack` command |
 
 - The output folder must be empty or hold only earlier results. Nothing is written if the leak scan finds a leak.
 - Row number 1 is the first row under the header.
@@ -79,7 +79,25 @@ memory. Put quotes around a path that has spaces.
   new made-up IDs and dates.
 - The files in `out` are for the person running the pipeline. Researchers should only get counts.
 
-## 4. Other commands
+## 4. Open the dashboard
+
+```
+python -m clinguard serve
+```
+
+Then open `http://127.0.0.1:8000`. It works on this computer only and needs no internet. Run the pipeline first. Run
+`attack` too, or the Privacy page says "Not run".
+
+| Page | Shows |
+|---|---|
+| Overview | Rows in and kept, the answer with its steps, and the checks |
+| Query | A form that counts patients through the guard |
+| Data Quality | Rows by file and by rule |
+| Privacy | Leaks found, the minimum count and every attack result |
+
+Every new query is remembered by the guard, as in the API.
+
+## 5. Other commands
 
 Each one starts with `python -m clinguard`.
 
@@ -87,7 +105,7 @@ Each one starts with `python -m clinguard`.
 |---|---|
 | `verify --data PATH_TO_FOLDER` | Finds the patients three ways: SQL before date shifting, SQL after it, and pandas on the raw files |
 | `question --file questions/hypertension_lisinopril.json` | Answers a question file, with its rules and steps |
-| `serve` | Starts the query API on this computer. Try it at `http://127.0.0.1:8000/docs` |
+| `serve` | Starts the dashboard and the query API. API page: `http://127.0.0.1:8000/docs` (this page needs internet) |
 | `badinputs --data PATH_TO_FOLDER` | Tries six bad rows and two bad queries |
 | `metamorphic --data PATH_TO_FOLDER` | Changes the input in five ways that should not change the answer |
 | `attack --data PATH_TO_FOLDER` | Attacks the API with the guard off, then on. One attack is a known limit and gets through |
@@ -97,7 +115,7 @@ Each one starts with `python -m clinguard`.
 `badinputs`, `metamorphic` and `attack` use a small temporary sample with its own key and history, deleted at the end.
 Checks that fail exit with an error code.
 
-## 5. Ask your own question
+## 6. Ask your own question
 
 Copy `questions/default.json` and edit it. No code changes are needed. Every filter is optional:
 
@@ -122,7 +140,7 @@ person answers from both stores, because the two histories do not know about eac
 | `GET /research-question` | The default question, its rules and its steps |
 | `GET /quality` | Rows in, kept and removed, per file and rule |
 
-## 6. Run the tests
+## 7. Run the tests
 
 ```
 python -m pytest
@@ -130,7 +148,7 @@ python -m pytest
 
 This takes a few minutes and uses only made-up data. GitHub Actions runs the same tests on Windows, macOS and Linux.
 
-## 7. Project layout
+## 8. Project layout
 
 ```
 clinguard/
@@ -143,9 +161,10 @@ clinguard/
   leakscan.py                 searches every output for original values
   question.py, query.py       question files, and finding the patients
   guard.py, api.py            small-count guard and query API
+  dashboard.py, static/       dashboard page
   report.py, verify.py        run report, and the separate pandas check
   sample.py, badinputs.py, metamorphic.py, attack.py    self-checks on a sample
-  lookups/                    lab units and drug names
+  lookups/                    lab units, drug names and dropdown names
 questions/                    research questions as JSON
 tests/
 ```

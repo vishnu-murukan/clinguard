@@ -1,4 +1,5 @@
 """The simulator on made-up data, and proof that it notices a broken guard."""
+import json
 import random
 import tempfile
 from pathlib import Path
@@ -61,6 +62,10 @@ def test_attacks_work_without_the_guard_and_are_blocked_with_it(data, tmp_path, 
     assert [attack.SMALL_GROUP in line for line in off] == [True, True, True, True, False, True]
     assert report.count("failed with the guard off too") == 1  # guessing and injection
     assert "Known limit:" in report and "Fix:" in report
+    results_file = (tmp_path / "out" / attack.RESULTS_NAME).read_text(encoding="utf-8")
+    assert [(row["guard_off"], row["guard_on"]) for row in json.loads(results_file)] == [
+        (True, False)] * 4 + [(False, False), (True, True)]
+    assert "test-patient" not in results_file and "PAT-" not in results_file
     assert api.GuardedStore is guard.GuardedStore  # the guard is back in place
     assert "test-patient" not in report and "PAT-" not in report and "999-00" not in report
 

@@ -6,7 +6,7 @@ Dumroo Hackathon 2026, Problem 3. Data: Coherent Data Set, MITRE, CC BY 4.0 (syn
 
 **Answer: 66 patients.** SQL before date shifting, SQL after it, and separate pandas code on the raw files all find the same patients.
 
-**Design.** One command reads four CSV files as text, cleans them, builds a private DuckDB store, answers the question and scans for leaks. Researchers get counts through a guarded API. Questions are small JSON files, so a new one needs no code.
+**Design.** One command reads four CSV files as text, cleans them, builds a private DuckDB store, answers the question and scans for leaks. Researchers get counts through a guarded API. Questions are small JSON files, so a new one needs no code. A dashboard shows the answer, a query form, data quality and attack results, through the same guard.
 
 ## Main data rules
 
@@ -41,10 +41,10 @@ It plays a dishonest researcher, with the guard off and then on. The guard stops
 
 - The risk is lower, not zero. The store still has one row per patient, so only its operator should hold it.
 - The guard also refuses some honest questions, and there are no user accounts.
-- Left out: a fix for attack 6 (the brief asks for an explanation, not code) and a dashboard (not asked for).
+- Left out: a fix for attack 6 (the brief asks for an explanation, not code).
 
 ## AI log (full version in AI_LOG.md)
 
 - **Used for:** Claude (chat) compared the problems, wrote the plan, drafted prompts and rechecked results. Claude Code wrote the code, tests and documents. I approved each phase.
 - **Got wrong:** the plan missed the total protein problem. A test for two requests at once passed with the lock removed. The first attack 6 was too weak and looked blocked.
-- **I changed or rejected:** limited the protein rule to one lab code, and rejected rewriting the git history, a last-minute fix for attack 6 and a dashboard.
+- **I changed or rejected:** limited the protein rule to one lab code, and rejected rewriting the git history and a last-minute fix for attack 6. I first rejected a dashboard, then added one.

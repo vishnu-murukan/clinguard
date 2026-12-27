@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from . import config, question
+from . import config, dashboard, question
 from .guard import REFUSAL, GuardedStore
 from .ingest import DataError
 
@@ -43,6 +43,7 @@ def create_app(out: str | Path, history_file: str | Path | None = None) -> FastA
             raise DataError("there is no run report; run the pipeline first")
         return hide_small_rows(json.loads(path.read_text(encoding="utf-8")))
 
+    dashboard.add_pages(app, guarded, Path(out))
     _add_error_replies(app)
     return app
 

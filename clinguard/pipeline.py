@@ -10,7 +10,7 @@ from .ingest import DataError
 from .leakscan import LeakScanner
 
 BUILDING = "_building"  # files wait here until the leak scan has passed
-OUTPUT_FILES = {store.FILE_NAME, *report.FILE_NAMES, "attack_report.md"}
+OUTPUT_FILES = {store.FILE_NAME, *report.FILE_NAMES, "attack_report.md", "attack_report.json"}
 
 
 def connect() -> duckdb.DuckDBPyConnection:
@@ -46,7 +46,7 @@ def run(con, data: str, out: str, today: date | None = None,
         info = store.Info(disguise.made_up_id("STO", checksums), demo, asked.model_dump_json())
         store.write(con, building, disguise, today, info, shift_dates)
         result = report.build(con, inputs, today)
-        result["private_store"] = _describe(building)
+        result["private_store"] = _describe(building) | {"dates_shifted": shift_dates}
         result["research_question"] = _answer(building, data, disguise, history_file, question_file)
         report.write_logs(con, building)
         report.write(result, building)

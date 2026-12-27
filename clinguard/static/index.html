@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClinGuard</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/dashboard/style.css">
+  <script src="/dashboard/app.js" defer></script>
+</head>
+<body>
+  <aside>
+    <p class="brand">ClinGuard</p>
+    <nav aria-label="Pages">
+      <a href="#overview">Overview</a>
+      <a href="#query">Query</a>
+      <a href="#quality">Data Quality</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+  </aside>
+
+  <main>
+    <section id="overview" aria-labelledby="overview-title" hidden>
+      <h1 id="overview-title" tabindex="-1">Overview</h1>
+      <div class="cards four" id="row-cards"></div>
+      <div class="panel answer-panel">
+        <div>
+          <h2>Research answer</h2>
+          <div id="answer" role="status"></div>
+        </div>
+        <div>
+          <h2>Cohort funnel</h2>
+          <div id="funnel"></div>
+        </div>
+      </div>
+      <div class="cards three" id="checks"></div>
+    </section>
+
+    <section id="query" aria-labelledby="query-title" hidden>
+      <h1 id="query-title" tabindex="-1">Query</h1>
+      <div class="split">
+        <form class="panel" id="query-form" novalidate>
+          <div class="field">
+            <label for="diagnosis">Diagnosis</label>
+            <select id="diagnosis"></select>
+          </div>
+          <div class="field">
+            <label for="drug">Drug</label>
+            <select id="drug"></select>
+          </div>
+          <div class="field">
+            <label for="lab">Lab</label>
+            <select id="lab"></select>
+          </div>
+          <div class="field">
+            <label for="cutoff">Cutoff above <span id="unit"></span></label>
+            <input id="cutoff" type="text" inputmode="decimal" autocomplete="off" aria-describedby="cutoff-error">
+            <p class="field-error" id="cutoff-error" hidden>Invalid number</p>
+          </div>
+          <div class="field">
+            <label for="age">Minimum age</label>
+            <input id="age" type="text" inputmode="numeric" autocomplete="off" aria-describedby="age-error">
+            <p class="field-error" id="age-error" hidden>Invalid age</p>
+          </div>
+          <div class="field">
+            <label for="timing">Timing</label>
+            <select id="timing">
+              <option value="any_time">Any date</option>
+              <option value="after_first_drug_date">After first drug date</option>
+            </select>
+          </div>
+          <div class="buttons">
+            <button type="submit" id="submit">Count patients</button>
+            <button type="reset" class="plain">Reset</button>
+          </div>
+        </form>
+        <div class="panel result-panel">
+          <h2>Result</h2>
+          <div id="result" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quality" aria-labelledby="quality-title" hidden>
+      <h1 id="quality-title" tabindex="-1">Data Quality</h1>
+      <div class="split even">
+        <div class="panel">
+          <h2 id="files-title">By file</h2>
+          <div id="files"></div>
+        </div>
+        <div class="panel">
+          <h2 id="rules-title">By rule</h2>
+          <div id="rules"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy" aria-labelledby="privacy-title" hidden>
+      <h1 id="privacy-title" tabindex="-1">Privacy</h1>
+      <div class="cards three" id="privacy-cards"></div>
+      <div class="panel">
+        <h2 id="attacks-title">Attacks</h2>
+        <div id="attacks"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

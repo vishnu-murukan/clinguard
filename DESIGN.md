@@ -130,6 +130,18 @@ The store file records whether it is a demo and which question is released first
 the key and history from that, so a store cannot be paired with the wrong history by mistake. A demo
 never overwrites the main store, and there is no setting that turns the guard off.
 
+## Dashboard
+
+- **No way around the guard.** The page gets patient counts only from `/research-question` and `/count`. A refusal shows
+  one word, "Refused", and the page never reads the reason.
+- **Two extra addresses** give it names for the dropdowns and the results of the checks. They pass on named fields only,
+  so a new field in a report does not appear by accident.
+- **Dropdown names are a fixed list,** not read from the store. A list made from the patients would show which
+  rare conditions exist. The cost is that a code outside the list can only be asked through the API or a question file.
+- **Row totals hidden by `/quality` stay hidden.** If any part of a sum is hidden, the whole sum is.
+- **Values are added as text,** and the browser is told to refuse inline scripts and other sites.
+- **Limit:** opening `/docs`, the page FastAPI makes, loads its files from the internet. The dashboard does not.
+
 ## My own feature: the attack simulator
 
 AI suggested the idea during planning, building on the brief's question about several queries that together reveal one
