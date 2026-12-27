@@ -1,85 +1,105 @@
 # ClinGuard
 
-Turns four raw patient CSV files into one clean, private dataset, and lets researchers
-count patients without seeing individuals.
+ClinGuard turns four raw patient CSV files into one clean, private dataset. Researchers can count patients, but
+never see a record.
 
-## Setup
+- **Cleans** dates, units, drug names and repeated rows, and logs every row it removes.
+- **Protects** patients with made-up IDs, shifted dates and grouped ages.
+- **Refuses** any count that could describe fewer than 10 patients.
+- **Checks itself:** separate pandas code, a leak scan, bad inputs and privacy attacks.
 
-You need Git and Python 3.11 to 3.14. On macOS and Linux, type `python3` in place of `python` in the
-first block.
+Built for the Dumroo Hackathon 2026, Problem 3. All patients in the data are synthetic.
+
+| Read this | For |
+|---|---|
+| [ONE_PAGER.md](ONE_PAGER.md) ([PDF](ONE_PAGER.pdf)) | The design, answer and limits on one page |
+| [DEMO.md](DEMO.md) | A 3-minute demo |
+| [DESIGN.md](DESIGN.md) | The reasons behind each decision |
+| [AI_LOG.md](AI_LOG.md) | How AI was used, and what it got wrong |
+
+## 1. Setup
+
+You need Git and Python 3.11 to 3.14.
+
+**Windows (PowerShell)**
 
 ```
 git clone https://github.com/vishnu-murukan/clinguard.git
 cd clinguard
 python -m venv .venv
-```
-
-Turn the environment on, in every new terminal. On Windows:
-
-```
 .venv\Scripts\activate
-```
-
-If PowerShell says that running scripts is disabled, run `Set-ExecutionPolicy -Scope Process Bypass` first. It
-lasts until you close the window. On macOS and Linux:
-
-```
-source .venv/bin/activate
-```
-
-Then install the pinned packages and run the tests. The tests take a few minutes and use only made-up data:
-
-```
 python -m pip install -r requirements.txt
-python -m pytest
 ```
 
-## Run
+If PowerShell says that running scripts is disabled, run `Set-ExecutionPolicy -Scope Process Bypass`, then activate
+again. It lasts until you close the window.
 
-Run every command from the project folder. Put quotes around a path that has spaces.
+**macOS and Linux**
+
+```
+git clone https://github.com/vishnu-murukan/clinguard.git
+cd clinguard
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+In every new terminal, go to the project folder and activate the environment again.
+
+## 2. Get the data
+
+The data is not in this repository. Download the zip from the link in the hackathon brief and unzip it. You get a
+folder with these four files:
+
+`patients.csv`, `conditions.csv`, `medications.csv`, `observations.csv`
+
+Any other folder with the same files and columns works too. Columns can be in any order, and extra ones are ignored.
+
+## 3. Run it
 
 ```
 python -m clinguard run --data PATH_TO_FOLDER --out out
 ```
 
-`PATH_TO_FOLDER` must hold `patients.csv`, `conditions.csv`, `medications.csv` and
-`observations.csv`. Columns can be in any order, and extra columns are ignored. The supplied data takes a few seconds and about 1.6 GB of memory.
+This one command does everything: it cleans the data, builds the private dataset, answers the research question, checks
+the answer with pandas and scans for leaks. On the supplied data it takes about 10 seconds on a laptop and 1.6 GB of
+memory. Put quotes around a path that has spaces.
 
-| Output | What it holds |
+| File in `out` | What it holds |
 |---|---|
-| `private.duckdb` | The private dataset: made-up IDs, shifted dates, grouped ages |
-| `run_report.md`, `run_report.json` | Checksums, rows per file and rule, the answer, the leak scan. Totals only |
+| `private.duckdb` | The private dataset |
+| `run_report.md`, `run_report.json` | Rows per file and rule, the answer, the leak scan. Totals only |
 | `reject_log.csv` | Every removed row: file, row number, rule, reason, action |
 | `change_log.csv` | Every kept row that was flagged or had its unit fixed |
-| `attack_report.md` | Written by the `attack` command, below |
+| `attack_report.md` | Written by the `attack` command |
 
-The output folder must be empty or hold only earlier results. Nothing is written to it unless the
-leak scan finds no leak.
+- The output folder must be empty or hold only earlier results. Nothing is written if the leak scan finds a leak.
+- Row number 1 is the first row under the header.
+- The first run makes a random secret key in `.clinguard/secret.key`, which git ignores. Keep it private. A new key means
+  new made-up IDs and dates.
+- The files in `out` are for the person running the pipeline. Researchers should only get counts.
 
-The first run creates a random secret key in `.clinguard/secret.key`, in the project folder and
-ignored by git. Keep it private and keep it safe: a new key means new made-up IDs and dates.
+## 4. Other commands
 
-Row number 1 is the first row under the header. The logs hold no patient values or original
-IDs, but they are for the data operator only.
+Each one starts with `python -m clinguard`.
 
-## Check the answer three ways
+| Command | What it does |
+|---|---|
+| `verify --data PATH_TO_FOLDER` | Finds the patients three ways: SQL before date shifting, SQL after it, and pandas on the raw files |
+| `question --file questions/hypertension_lisinopril.json` | Answers a question file, with its rules and steps |
+| `serve` | Starts the query API on this computer. Try it at `http://127.0.0.1:8000/docs` |
+| `badinputs --data PATH_TO_FOLDER` | Tries six bad rows and two bad queries |
+| `metamorphic --data PATH_TO_FOLDER` | Changes the input in five ways that should not change the answer |
+| `attack --data PATH_TO_FOLDER` | Attacks the API with the guard off, then on. One attack is a known limit and gets through |
+| `history` | Shows how many answers the guard remembers. Add `--clear` to forget them |
+| `demo --data PATH_TO_FOLDER --file QUESTION.json` | Builds a separate store in `out-demo` that releases another question first |
 
-```
-python -m clinguard verify --data PATH_TO_FOLDER --out out
-```
+`badinputs`, `metamorphic` and `attack` use a small temporary sample with its own key and history, deleted at the end.
+Checks that fail exit with an error code.
 
-This answers `questions/default.json` with SQL before date shifting, with SQL on the private store,
-and with separate pandas code on the raw files. It then checks that all three found the same patients. It
-prints counts only, and exits with an error code if they differ. Use `--file` for another
-question file.
+## 5. Ask your own question
 
-## Ask a question
-
-```
-python -m clinguard question --file questions/hypertension_lisinopril.json
-```
-
-A question is a small JSON file. Every filter is optional:
+Copy `questions/default.json` and edit it. No code changes are needed. Every filter is optional:
 
 | Field | Meaning |
 |---|---|
@@ -90,65 +110,52 @@ A question is a small JSON file. Every filter is optional:
 | `lab_code`, `lab_unit`, `lab_above` | LOINC code, its unit, and a value the result must be strictly above |
 | `lab_timing` | `after_first_drug_date` (a later day) or `any_time` (the default) |
 
-## Query API
+The guard also refuses a count that is within 1 to 9 patients of an earlier answer, so the order of questions matters.
+To show such a question, use `demo`, then add `--out out-demo` to `question`, `verify` or `serve`. Never give the same
+person answers from both stores, because the two histories do not know about each other.
 
-```
-python -m clinguard serve
-```
-
-It runs at `http://127.0.0.1:8000`, on this computer only. Try it in the browser at `/docs`.
+**API**
 
 | Endpoint | Returns |
 |---|---|
-| `POST /count` | One count. The body is the same filters, without `question` |
-| `GET /research-question` | The default question, its rules and its step-by-step funnel |
+| `POST /count` | One count. The body uses the same filters, without `question` |
+| `GET /research-question` | The default question, its rules and its steps |
 | `GET /quality` | Rows in, kept and removed, per file and rule |
 
-A count that could describe fewer than 10 patients is refused. That includes counts that differ from
-an earlier answer by 1 to 9 patients, so the order of your questions matters. To see how many
-answers are remembered, or to forget them:
+## 6. Run the tests
 
 ```
-python -m clinguard history
-python -m clinguard history --clear
+python -m pytest
 ```
 
-## Test it with bad and changed input
+This takes a few minutes and uses only made-up data. GitHub Actions runs the same tests on Windows, macOS and Linux.
+
+## 7. Project layout
 
 ```
-python -m clinguard badinputs --data PATH_TO_FOLDER
-python -m clinguard metamorphic --data PATH_TO_FOLDER
+clinguard/
+  __main__.py                 command line
+  config.py                   codes, units, limits and rules, in one place
+  pipeline.py                 runs the steps in order
+  ingest.py                   reads the CSV files
+  normalize.py, drugs.py      cleaning rules and generic drug names
+  privacy.py, store.py        made-up IDs, date shifting, private database
+  leakscan.py                 searches every output for original values
+  question.py, query.py       question files, and finding the patients
+  guard.py, api.py            small-count guard and query API
+  report.py, verify.py        run report, and the separate pandas check
+  sample.py, badinputs.py, metamorphic.py, attack.py    self-checks on a sample
+  lookups/                    lab units and drug names
+questions/                    research questions as JSON
+tests/
 ```
 
-`badinputs` adds six bad rows to a small sample and asks two bad queries, then shows what was expected and
-what happened. `metamorphic` changes a sample in five ways that should not matter, such as shuffling the
-rows, and checks that the same patients are found.
+## Limits
 
-Both use a temporary folder, key and history, which are deleted at the end. Your own store
-and history are not touched. Both exit with an error code if anything fails.
+This lowers the risk of identifying a patient. It does not remove it. The guard compares answers two at a time, so
+several counts combined can still reveal a small group. See [DESIGN.md](DESIGN.md).
 
-## Attack it
+## Credit
 
-```
-python -m clinguard attack --data PATH_TO_FOLDER
-```
-
-This plays a dishonest researcher against the real API on a temporary sample, with the guard off and then on. It
-prints the result of each attack and saves it as `attack_report.md` in the output folder. One attack is a
-known limit of the guard and is expected to get through. The command exits with an error code if
-any other attack does.
-
-## Demo with another question
-
-The guard may refuse a question that is too close to one already answered. To show such a question
-in a demo, build a separate store that releases it first:
-
-```
-python -m clinguard demo --data PATH_TO_FOLDER --file QUESTION.json
-python -m clinguard serve --out out-demo
-```
-
-The demo store has a new key and its own empty history, and the guard works as usual. Never give the same
-person answers from both the demo and the main store: the two histories do not know about each other.
-
-Data: Coherent Data Set, MITRE, CC BY 4.0. It is not included in this repository.
+Data: [Coherent Data Set](https://registry.opendata.aws/synthea-coherent-data/), MITRE,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -1,6 +1,6 @@
 # Design notes
 
-Rules and numbers live in `clinguard/config.py`. The one-page summary comes in phase 8.
+Rules and numbers live in `clinguard/config.py`. The one-page summary is `ONE_PAGER.md`.
 
 ## Unit labels that are wrong in the source
 
@@ -132,8 +132,8 @@ never overwrites the main store, and there is no setting that turns the guard of
 
 ## My own feature: the attack simulator
 
-The idea comes from security testing: do not claim a defence works, attack it and show the result. The attacks are
-known ones from work on statistical databases, not my inventions.
+AI suggested the idea during planning, building on the brief's question about several queries that together reveal one
+person. I chose to include it. The attacks are known ones from work on statistical databases, not inventions.
 
 - **Fair attackers.** They send real requests to the real API code and see only its replies. They know public code
   lists and which drug treats which condition. The true data is used only to score them.

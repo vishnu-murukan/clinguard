@@ -1,6 +1,9 @@
 # AI log
 
-An AI coding assistant was used throughout. Only things that really happened are recorded here.
+I used Claude (chat) to compare the problems, write PLAN.md, draft the prompts for each phase and recheck results
+against the raw data. I used Claude Code to write the code, tests and documents. I approved each phase before the next.
+
+Only things that really happened are recorded here. Below, "AI" means Claude Code unless it says otherwise.
 
 ## Phase 0: setup and config
 
@@ -15,7 +18,8 @@ An AI coding assistant was used throughout. Only things that really happened are
   drops slightly once exact duplicates are removed. Some of those days have different values.
 
 **What AI got wrong**
-- Nothing found yet in this phase.
+- The plan, written by Claude (chat), missed the total protein unit problem. Claude Code found it, and a separate check
+  confirmed it.
 
 **What I changed or rejected**
 - Accepted the protein, HbA1c and creatinine findings. Limited the protein rule to LOINC 2885-2.
@@ -39,6 +43,7 @@ An AI coding assistant was used throughout. Only things that really happened are
   traces, which are quarantined first.
 
 **What I changed or rejected**
+- Row totals were checked separately against the raw files.
 - Accepted, including the three rules the AI added beyond the plan: blank required field,
   conflicting patient rows, and impossible STOP or death date.
 
@@ -55,8 +60,8 @@ An AI coding assistant was used throughout. Only things that really happened are
 - Nothing found in this phase.
 
 **What I changed or rejected**
-- I asked for the sets of patients to be compared, not just the counts.
-- I moved my call practice notes out of the repo.
+- Approved, suggested by Claude (chat): compare the sets of patients, not just the counts.
+- Moved my call practice notes out of the repo. Rejected rewriting the git history to remove the old copy.
 
 ## Phase 3: made-up IDs, date shifting, leak scan
 
@@ -72,8 +77,10 @@ An AI coding assistant was used throughout. Only things that really happened are
   odd quoting. Now a strict CSV reader is used, and extra fields are scanned too.
 
 **What I changed or rejected**
-- I asked for the birth dates of patients aged 90 or over to be left out.
-- I rejected rewriting the git history to remove my old practice notes.
+- Approved, suggested by Claude (chat): leave out the birth dates of patients aged 90 or over.
+- Accepted the stricter rule for records at 90 or over.
+- A separate recount gave 525 patients instead of 675. It showed that the number depends on the run date: 675 also
+  includes living patients who would be 90 or over today.
 
 ## Phase 4: query API, guard, question files, funnel
 
@@ -92,9 +99,9 @@ An AI coding assistant was used throughout. Only things that really happened are
   quarter for one run and not visibly for the whole suite.
 
 **What I changed or rejected**
-- I asked for one guard for the API, the command and the funnel, and for the default question to be
+- Approved, suggested by Claude (chat): one guard for the API, the command and the funnel, with the default question
   released first.
-- I asked for the effect of the run date on blank birth dates to be documented.
+- Approved, suggested by Claude (chat): document the effect of the run date on blank birth dates.
 
 ## Phase 5: bad input and metamorphic tests
 
@@ -110,8 +117,9 @@ An AI coding assistant was used throughout. Only things that really happened are
   tried running tests side by side first, which did not help. A profile showed the size was the problem.
 
 **What I changed or rejected**
-- I asked for a safe way to load a demo store with another first question, without bypassing the guard.
-- I asked for the sets of patients to be compared in the metamorphic tests, not just the counts.
+- Approved, suggested by Claude (chat): a safe demo store with another first question, without bypassing the guard.
+- Approved, suggested by Claude (chat): compare the sets of patients in the metamorphic tests, not just the counts.
+- Decided not to publish two close counts together.
 
 ## Phase 6: privacy attack simulator
 
@@ -130,8 +138,9 @@ An AI coding assistant was used throughout. Only things that really happened are
 - This log and the plan gave exact small counts of patient-days. They are now described in words.
 
 **What I changed or rejected**
-- I asked for the known weakness to be attacked and reported, not hidden.
-- I asked for the check of docs and outputs that found the last two problems above.
+- Chose to include the simulator, which Claude (chat) suggested during planning.
+- Approved, suggested by Claude (chat): attack and report the known weakness instead of hiding it.
+- Approved, suggested by Claude (chat): the check of docs and outputs that found the last two problems above.
 
 ## Phase 7: fresh clone, second dataset and cleanup
 
@@ -150,5 +159,18 @@ An AI coding assistant was used throughout. Only things that really happened are
   checks the exact list of options.
 
 **What I changed or rejected**
-- I kept attack 6 as a documented limit instead of adding a fix now.
-- I asked for the second dataset, the edge cases and the three systems to be tested.
+- Kept attack 6 as a documented limit instead of adding a fix now.
+- Approved, suggested by Claude (chat): test a second dataset, the edge cases and three systems.
+
+## Phase 8: submission documents
+
+**What AI did**
+- Wrote the README, the one-pager and the demo script, and finished this log from my answers.
+
+**What AI got wrong**
+- It had written in `DESIGN.md` that the simulator idea came from security testing, without asking me. Corrected.
+- This log said "I asked for" about things that Claude (chat) had suggested and I had approved. Corrected.
+
+**What I changed or rejected**
+- Rejected fixing attack 6 at the last minute.
+- Rejected building a dashboard.
