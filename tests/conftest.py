@@ -35,8 +35,9 @@ def write_folder(folder, **files):
 class Run:
     """One pipeline run, with short helpers for the tests."""
 
-    def __init__(self, folder, out):
+    def __init__(self, folder, out, time_zone="UTC"):
         self.con = pipeline.connect()
+        self.con.execute(f"SET TimeZone = '{time_zone}'")
         self.out = out
         self.report = pipeline.run(self.con, str(folder), str(out), today=date(2026, 12, 27))
 

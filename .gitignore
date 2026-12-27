@@ -17,6 +17,9 @@ out*/
 # The hackathon brief (not ours to republish)
 Dumroo-Hackathon-*.pdf
 
+# Personal notes
+*.local.md
+
 # Python and editors
 .venv/
 __pycache__/

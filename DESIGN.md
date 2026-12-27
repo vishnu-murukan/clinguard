@@ -29,3 +29,13 @@ and the high group averages 70.08. That fits 7.0 g/dL, not 70.
 - **Raw rows stay in memory** and spilling to disk is turned off. Removed rows are not copied
   anywhere: the log's file and row number point back to the source.
 - **Not carried into the clean tables:** costs, location, birthplace and ZIP. No question needs them.
+
+## Answering the question two ways
+
+- The pandas version imports nothing from the project, and a test checks that. It matches drugs by
+  a word in the raw description, works out age differently and has its own HbA1c conversion.
+- It compares the sets of patients, because two different groups can have the same size.
+- **Limit:** it does not know brand names or the globulin and total protein fixes, so it cannot
+  confirm a question that depends on those. Such a question would normally show up as a mismatch.
+- Someone born on 29 February turns 18 on 1 March in a year without a 29 February.
+- `verify` also hides counts under the minimum, so its output is safe to share.

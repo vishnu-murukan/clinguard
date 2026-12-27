@@ -2,11 +2,11 @@
 import argparse
 import sys
 
-from . import pipeline, report
+from . import pipeline, query, question, report
 from .ingest import DataError
 
 # Commands still to come, and the phase that builds each one.
-PLANNED = {"verify": 2, "question": 4, "serve": 4, "badinputs": 5, "attack": 6}
+PLANNED = {"question": 4, "serve": 4, "badinputs": 5, "attack": 6}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -19,9 +19,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     verify = commands.add_parser("verify", help="check the answer with pandas")
     verify.add_argument("--data", required=True, help="folder holding the four CSV files")
+    verify.add_argument("--file", default=question.DEFAULT_FILE, help="question JSON file")
 
-    question = commands.add_parser("question", help="answer a question file")
-    question.add_argument("--file", required=True, help="question JSON file")
+    ask = commands.add_parser("question", help="answer a question file")
+    ask.add_argument("--file", required=True, help="question JSON file")
 
     commands.add_parser("serve", help="start the query API")
     commands.add_parser("badinputs", help="run the bad input tests")
@@ -30,20 +31,31 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run(args) -> int:
-    try:
-        result = pipeline.run(pipeline.connect(), args.data, args.out)
-    except DataError as error:
-        print(f"Error: {error}", file=sys.stderr)
-        return 1
-    print(report.as_text(result))
+    print(report.as_text(pipeline.run(pipeline.connect(), args.data, args.out)))
     print(f"Report and logs written to {args.out}")
     return 0
 
 
+def verify(args) -> int:
+    asked = question.load(args.file)
+    from_sql, from_pandas = pipeline.answer_two_ways(args.data, args.file)
+    same = from_sql == from_pandas
+    print(asked.question)
+    print(f"  SQL on the cleaned data:  {query.show_count(from_sql)}")
+    print(f"  pandas on the raw files:  {query.show_count(from_pandas)}")
+    print(f"  Same set of patients:     {'yes' if same else 'NO'}")
+    return 0 if same else 1
+
+
 def main() -> int:
     args = build_parser().parse_args()
-    if args.command == "run":
-        return run(args)
+    built = {"run": run, "verify": verify}
+    if args.command in built:
+        try:
+            return built[args.command](args)
+        except DataError as error:
+            print(f"Error: {error}", file=sys.stderr)
+            return 1
     print(f"'{args.command}' is not built yet (phase {PLANNED[args.command]}).", file=sys.stderr)
     return 2
 

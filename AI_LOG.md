@@ -39,4 +39,21 @@ An AI coding assistant was used throughout. Only things that really happened are
   traces, which are quarantined first.
 
 **What I changed or rejected**
-- (to be filled in by me)
+- Accepted, including the three rules the AI added beyond the plan: blank required field,
+  conflicting patient rows, and impossible STOP or death date.
+
+## Phase 2: the research question, two ways
+
+**What AI did**
+- Wrote the SQL and pandas versions, the question file and the boundary tests. Each test runs
+  through both versions.
+- Broke the code on purpose in six ways, such as counting the same day or using a time zone. The
+  tests caught all six.
+- Compared the two versions on five other questions. The patient sets matched each time.
+
+**What AI got wrong**
+- Nothing found in this phase.
+
+**What I changed or rejected**
+- I asked for the sets of patients to be compared, not just the counts.
+- I moved my call practice notes out of the repo.
