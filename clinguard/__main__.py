@@ -19,6 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     verify = commands.add_parser("verify", help="check the answer with pandas")
     verify.add_argument("--data", required=True, help="folder holding the four CSV files")
+    verify.add_argument("--out", default="out", help="folder holding the private store (default: out)")
     verify.add_argument("--file", default=question.DEFAULT_FILE, help="question JSON file")
 
     ask = commands.add_parser("question", help="answer a question file")
@@ -37,13 +38,15 @@ def run(args) -> int:
 
 
 def verify(args) -> int:
-    asked = question.load(args.file)
-    from_sql, from_pandas = pipeline.answer_two_ways(args.data, args.file)
-    same = from_sql == from_pandas
-    print(asked.question)
-    print(f"  SQL on the cleaned data:  {query.show_count(from_sql)}")
-    print(f"  pandas on the raw files:  {query.show_count(from_pandas)}")
-    print(f"  Same set of patients:     {'yes' if same else 'NO'}")
+    print(question.load(args.file).question)
+    found = pipeline.check(args.data, args.out, args.file)
+    for way, patients in found.items():
+        print(f"  {way + ':':<30} {query.show_count(patients)}")
+    first, *others = found.values()
+    same = all(patients == first for patients in others)
+    print(f"  {'Same set of patients:':<30} {'yes' if same else 'NO'}")
+    if not same:
+        print("  If the data or the secret key has changed, run the pipeline again first.")
     return 0 if same else 1
 
 

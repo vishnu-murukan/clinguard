@@ -57,3 +57,20 @@ An AI coding assistant was used throughout. Only things that really happened are
 **What I changed or rejected**
 - I asked for the sets of patients to be compared, not just the counts.
 - I moved my call practice notes out of the repo.
+
+## Phase 3: made-up IDs, date shifting, leak scan
+
+**What AI did**
+- Wrote the privacy step, the private store, the leak scan and tests that plant fake leaks.
+- Pointed out that leaving out a birth date does not hide an age over 90, because other ages and dates
+  give it away. Replaced dates at 90 or over with the order of the days.
+- Checked the outputs for leaks a second way, with code that does not use the project's scanner.
+- Broke the privacy code on purpose in seven ways. The tests caught all seven.
+
+**What AI got wrong**
+- The first leak scan let DuckDB guess the format of the log files. It crashed on a planted leak with
+  odd quoting. Now a strict CSV reader is used, and extra fields are scanned too.
+
+**What I changed or rejected**
+- I asked for the birth dates of patients aged 90 or over to be left out.
+- I rejected rewriting the git history to remove my old practice notes.

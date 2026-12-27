@@ -74,18 +74,23 @@ MARK = {
     },
 }
 
-# Completed years. Someone born on 29 February turns a year older on 1 March.
-AGE = """(year(main_date) - year(birth_date) - CASE WHEN
-    month(main_date) * 100 + day(main_date) < month(birth_date) * 100 + day(birth_date)
-    THEN 1 ELSE 0 END)"""
+
+def age_sql(birth: str, day: str) -> str:
+    """Completed years. Someone born on 29 February turns a year older on 1 March."""
+    return f"""(year({day}) - year({birth}) - CASE WHEN
+        month({day}) * 100 + day({day}) < month({birth}) * 100 + day({birth})
+        THEN 1 ELSE 0 END)"""
+
+
+AGE = age_sql("birth_date", "main_date")
 STOP_DATE = "CASE WHEN NOT bad_optional_date AND NOT stop_before_start THEN other_date END AS stop_date"
 CLEAN_COLUMNS = {
     "patients": """Id AS patient_id, main_date AS birth_date,
         CASE WHEN NOT bad_optional_date THEN other_date END AS death_date,
-        SSN AS ssn, DRIVERS AS drivers, PASSPORT AS passport, PREFIX AS prefix,
+        SSN AS ssn, DRIVERS AS drivers, PASSPORT AS passport,
         "FIRST" AS first_name, "LAST" AS last_name, SUFFIX AS suffix, MAIDEN AS maiden_name,
         ADDRESS AS address, MARITAL AS marital, RACE AS race, ETHNICITY AS ethnicity,
-        GENDER AS gender, STATE AS state""",
+        GENDER AS gender""",
     "conditions": f"""PATIENT AS patient_id, ENCOUNTER AS encounter_id, main_date AS start_date,
         {STOP_DATE}, {AGE} AS age, CODE AS code, DESCRIPTION AS description""",
     "medications": f"""PATIENT AS patient_id, ENCOUNTER AS encounter_id, PAYER AS payer_id,

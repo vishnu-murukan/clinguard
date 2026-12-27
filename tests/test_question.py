@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from clinguard import ingest, query, question, verify
-from conftest import PATIENT, Run, write_folder
+from clinguard import ingest, pipeline, query, question, verify
+from conftest import PATIENT, SECRET, Run, write_folder
 
-ME = {PATIENT["Id"]}
+ME = {PATIENT["Id"]}  # turned into the made-up ID before comparing
 NOBODY = set()
 DIABETES = [{}]
 FIRST_DOSE = [{"START": "2020-01-01T10:00:00Z"}]
@@ -23,10 +23,12 @@ def ask(tmp_path):
     def _ask(time_zone="UTC", file=question.DEFAULT_FILE, **files):
         files = {"conditions": DIABETES, "medications": FIRST_DOSE, "observations": HIGH_LATER} | files
         folder = write_folder(tmp_path / "data", **files)
-        from_sql = query.cohort(Run(folder, tmp_path / "out", time_zone).con, question.load(file))
+        run = Run(folder, tmp_path / "out", time_zone)
+        every_way = pipeline.check(folder, run.out, file, SECRET)  # shifted, unshifted and pandas
         from_pandas = verify.cohort(folder, file)
-        assert from_sql == from_pandas
-        return from_sql
+        made_up = {run.disguise.made_up_id("PAT", patient) for patient in from_pandas}
+        assert all(patients == made_up for patients in every_way.values())
+        return from_pandas
     return _ask
 
 
@@ -110,6 +112,17 @@ def test_each_patient_is_judged_on_their_own_records(ask):
     other = {"Id": "test-patient-b"}
     assert ask(patients=[PATIENT, other], conditions=[{}, {"PATIENT": other["Id"]}],
                medications=FIRST_DOSE + [FIRST_DOSE[0] | {"PATIENT": other["Id"]}]) == ME
+
+
+@pytest.mark.parametrize("lab, found", [
+    ("2020-01-01T23:00:00Z", NOBODY),
+    ("2020-01-02T10:00:00Z", ME),
+    ("2019-12-31T10:00:00Z", NOBODY),
+])
+@pytest.mark.parametrize("born", ["1925-06-01", "1930-01-01", "1930-01-02"])
+def test_day_order_still_works_at_90_or_over(ask, born, lab, found):
+    """94, exactly 90 and turning 90 the day after the first dose: some dates are left out."""
+    assert ask(patients=[PATIENT | {"BIRTHDATE": born}], observations=[{"DATE": lab, "VALUE": "9"}]) == found
 
 
 # --- The question file and the check itself --------------------------------

@@ -30,7 +30,7 @@ and the high group averages 70.08. That fits 7.0 g/dL, not 70.
   anywhere: the log's file and row number point back to the source.
 - **Not carried into the clean tables:** costs, location, birthplace and ZIP. No question needs them.
 
-## Answering the question two ways
+## Answering the question independently
 
 - The pandas version imports nothing from the project, and a test checks that. It matches drugs by
   a word in the raw description, works out age differently and has its own HbA1c conversion.
@@ -40,3 +40,35 @@ and the high group averages 70.08. That fits 7.0 g/dL, not 70.
 - Someone born on 29 February turns 18 on 1 March in a year without a 29 February.
 - `verify` hides counts under the minimum, but it is a tool for the data operator. It does not stop
   someone comparing two similar questions; the query API has to do that.
+
+## Privacy
+
+- **Made-up IDs** are HMAC-SHA256 with a random secret key. A plain hash is not enough: there are
+  only a billion possible SSNs, so anyone could hash them all and look a person up.
+- **Each kind of value has its own label** (`PAT-`, `ENC-`, `SSN-` and so on), which is part of the hash.
+  First, last and maiden names become one ID, so common first names do not stand out.
+- **Dropped completely:** city, state, county, ZIP, coordinates, birthplace, name prefix and all costs.
+- **Date shifting:** one shift per patient, 1 to 365 days either way, on every date in all four files.
+- **Age 90 and over** is stored as 90, and the birth date is left out. That is not enough alone: an
+  age of 80 on one record and a date 15 years later on another still give 95. So records at 90
+  or over keep no date, only the order of the days (`day_after_90`). "On a later day" can still be
+  answered exactly. The cost is that researchers cannot measure time gaps at that age.
+- **No link back:** the store has no row numbers and is sorted by made-up ID.
+- **Files appear in the output folder only after the leak scan passes.** Until then they wait in a
+  subfolder that is always removed at the end.
+
+## Leak scan
+
+- Searches every text column, log and report for every original ID, SSN, licence, passport, full
+  name, address and the secret key, including inside longer text. One leak fails the run.
+- The store is read through DuckDB, because its file is compressed and a plain search would miss text.
+- Single names that are also ordinary words, such as White, are counted and reported, not failed.
+- **Limits:** it finds values as written, in any letter case, and names with or without their digits.
+  It would miss a misspelled name or an SSN without dashes. IDs shorter than 6 characters are
+  only reported as possible matches.
+
+## What the private store does not promise
+
+The store is still about single people. Someone who knew several facts about a patient, such as rare
+diagnoses and the gaps between them, might recognise them. So the file is for the data operator,
+and researchers only get counts.

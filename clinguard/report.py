@@ -7,6 +7,8 @@ from . import config, normalize
 from .ingest import DataError
 
 FILES = list(config.REQUIRED_COLUMNS)
+REPORT_NAMES = ("run_report.json", "run_report.md")
+FILE_NAMES = (*REPORT_NAMES, "reject_log.csv", "change_log.csv")
 # These touch nearly every row and only change the format, so they are counted, not logged.
 COUNTED_ONLY = ("drug_name_normalized", "timestamp_to_date")
 
@@ -73,12 +75,13 @@ def _list(con, sql: str) -> list[str]:
     return [row[0] for row in con.execute(sql).fetchall()]
 
 
-def write(con, report: dict, out: str) -> None:
-    folder = Path(out)
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "run_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+def write(report: dict, folder: Path) -> None:
+    (folder / "run_report.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (folder / "run_report.md").write_text(as_text(report), encoding="utf-8")
 
+
+def write_logs(con, folder: Path) -> None:
     removing = {"exact_duplicate"}.union(*normalize.REMOVE.values())
     changing = set(config.RULES) - removing - set(COUNTED_ONLY)
     _write_log(con, folder / "reject_log.csv", removing)
@@ -120,4 +123,22 @@ def as_text(report: dict) -> str:
               "", "## Input files", ""]
     for name, info in report["inputs"].items():
         lines.append(f"- {name}: {info['rows']:,} rows, SHA-256 `{info['sha256']}`")
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines + _privacy_text(report)) + "\n"
+
+
+def _privacy_text(report: dict) -> list[str]:
+    asked, kept = report["research_question"], report["private_store"]
+    hidden = sum(kept["record_dates_left_out_at_90_plus"].values())
+    lines = ["", "## Research question, from the private store", "", asked["question"], "",
+             f"- Answer: {asked['answer']}",
+             f"- pandas finds the same patients: {'yes' if asked['pandas_finds_the_same_patients'] else 'NO'}",
+             "", "## Privacy", "",
+             f"- Birth dates left out (patients aged 90 or over): {kept['birth_dates_left_out']:,}",
+             f"- Record dates replaced by day order (at age 90 or over): {hidden:,}"]
+    if "leak_scan" in report:
+        scan = report["leak_scan"]
+        words = ", ".join(f"{place} {n}" for place, n in scan["possible_name_words"].items()) or "none"
+        lines += [f"- Leak scan: {sum(scan['leaks'].values())} leaks. Searched {scan['places_scanned']} places "
+                  f"for {scan['values_searched_for']:,} original values",
+                  f"- Ordinary words that are also someone's name, for review: {words}"]
+    return lines

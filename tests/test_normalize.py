@@ -149,7 +149,7 @@ def test_outputs_hold_no_original_ids_or_values(run):
         patients=[PATIENT | {"DEATHDATE": "2001-01-01"}],
         observations=[{"PATIENT": "secret-unknown-id"}, {"VALUE": "secret-value"}, {}],
         medications=[{"CODE": "0", "DESCRIPTION": "Newdrug 5 MG Oral Tablet"}])
-    written = "".join(p.read_text(encoding="utf-8") for p in result.out.iterdir())
+    written = "".join(p.read_text(encoding="utf-8") for p in result.out.iterdir() if p.suffix != ".duckdb")
     for private in ("secret-unknown-id", "secret-value", PATIENT["Id"], "999-00-0001", "Testlast", "Example"):
         assert private not in written
 

@@ -4,7 +4,8 @@ from datetime import date
 
 import pytest
 
-from clinguard import config, pipeline
+from clinguard import config, pipeline, store
+from clinguard.privacy import Disguise
 
 DEFAULTS = {
     "patients": {"BIRTHDATE": "1960-05-10", "SSN": "999-00-0001", "FIRST": "Testfirst",
@@ -16,6 +17,8 @@ DEFAULTS = {
                      "DESCRIPTION": "Hemoglobin A1c", "VALUE": "6.1", "UNITS": "%", "TYPE": "numeric"},
 }
 PATIENT = {"Id": "test-patient-a"}
+SECRET = b"a made-up secret, only for tests"
+TODAY = date(2026, 12, 27)
 
 
 def write_folder(folder, **files):
@@ -35,13 +38,23 @@ def write_folder(folder, **files):
 class Run:
     """One pipeline run, with short helpers for the tests."""
 
-    def __init__(self, folder, out, time_zone="UTC"):
+    def __init__(self, folder, out, time_zone="UTC", secret=SECRET, shift_dates=True):
         self.con = pipeline.connect()
         self.con.execute(f"SET TimeZone = '{time_zone}'")
         self.out = out
-        self.report = pipeline.run(self.con, str(folder), str(out), today=date(2026, 12, 27))
+        self.report = pipeline.run(self.con, str(folder), str(out), TODAY, secret, shift_dates)
+        self.disguise = Disguise(secret)
+
+    def private(self, sql):
+        """Query the private store on disk."""
+        con = store.open_store(self.out)
+        try:
+            return con.execute(sql).fetchall()
+        finally:
+            con.close()
 
     def rows(self, sql):
+        """Query the cleaned tables in memory."""
         return self.con.execute(sql).fetchall()
 
     def count(self, rule):
@@ -50,6 +63,7 @@ class Run:
 
 @pytest.fixture
 def run(tmp_path):
-    def _run(**files):
-        return Run(write_folder(tmp_path / "data", **files), tmp_path / "out")
+    def _run(secret=SECRET, shift_dates=True, **files):
+        return Run(write_folder(tmp_path / "data", **files), tmp_path / "out",
+                   secret=secret, shift_dates=shift_dates)
     return _run

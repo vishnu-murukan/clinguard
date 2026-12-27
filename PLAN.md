@@ -89,7 +89,8 @@ clinguard/
   normalize.py    dates, duplicates, blanks, units, patient checks
   drugs.py        generic drug names
   pipeline.py     runs the steps in order
-  privacy.py      made-up IDs, date shifting, leak scan
+  privacy.py      made-up IDs, date shifting, age grouping
+  leakscan.py     searches every output for original values
   store.py        writes the private DuckDB file
   query.py        cohort logic and the small-count guard
   api.py          FastAPI endpoints
@@ -144,7 +145,7 @@ It holds totals only. The reject log, which has row numbers, is for the data ope
 
 - Made-up IDs use HMAC-SHA256 with a random secret created on first run. The secret lives outside `out/` and is gitignored. A plain hash is not acceptable: SSNs are easy to guess and test.
 - Replace patient, encounter and payer IDs, SSN, driver's licence, passport, names and address. Use a different label for each type.
-- Drop latitude, longitude, birthplace, ZIP, city and county. Group ages of 90 and over.
+- Drop latitude, longitude, birthplace, ZIP, city and county. Drop state too. Group ages of 90 and over, leave out those patients' birth dates, and keep only the order of days for records at that age.
 - Date shifting: one non-zero whole-day shift per patient, derived from the secret, applied to every date in all four files, including birth, death and STOP dates.
 - Use the stored age for age rules. Recalculating from shifted dates can change an age by a year near a birthday because of leap years.
 - Leak scan: search every output for all original IDs, SSNs, licences, passports and full names. Any hit fails the run. Report short or common names that also occur as ordinary words separately, rather than hiding them.
