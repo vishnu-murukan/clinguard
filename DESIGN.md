@@ -57,6 +57,9 @@ and the high group averages 70.08. That fits 7.0 g/dL, not 70.
   today has no birth date in the store, even if their last record was at 80. So a later run on
   the same files can blank more birth dates. The run report shows the date used. Answers do not
   change, because they use the stored ages.
+- **Counts of people outside the guard are rounded** to the nearest 10 in the run report: blank fields in the
+  patients file, and blank birth dates. Two exact counts of similar size could reveal a few people.
+  Counts of rows are exact.
 - **No link back:** the store has no row numbers and is sorted by made-up ID.
 - **Files appear in the output folder only after the leak scan passes.** Until then they wait in a
   subfolder that is always removed at the end.
@@ -102,7 +105,7 @@ commands, the funnel and the run report. A count is refused if any of these is t
 **What it costs.** Honest questions get refused too. After one cutoff is answered, a slightly different
 cutoff may not be. The order of questions changes what is answered.
 
-**What can still leak.** Several people sharing answers are covered, since the history is shared. But a long
+**What can still leak.** The attack simulator gets through this way, see below. Several people sharing answers are covered, since the history is shared. But a long
 series of overlapping counts, each 10 or more apart, can still be combined to work out a small group.
 Two stores of the same patients, such as a demo and the main one, can be compared with each other.
 A refusal also says a little: that something is under 10. In production I would add a query budget for
@@ -126,3 +129,22 @@ each user, fixed age and lab categories, and random noise (differential privacy)
 The store file records whether it is a demo and which question is released first. The program picks
 the key and history from that, so a store cannot be paired with the wrong history by mistake. A demo
 never overwrites the main store, and there is no setting that turns the guard off.
+
+## My own feature: the attack simulator
+
+The idea comes from security testing: do not claim a defence works, attack it and show the result. The attacks are
+known ones from work on statistical databases, not my inventions.
+
+- **Fair attackers.** They send real requests to the real API code and see only its replies. They know public code
+  lists and which drug treats which condition. The true data is used only to score them.
+- **Strict scoring.** Besides the attacker's own claim, every pair of released answers is checked against
+  the true data, in case the guard slipped and the attacker did not notice.
+- **"Guard off" exists only inside `attack.py`.** No API, config or command setting can turn it off.
+- **ID guessing and SQL injection fail with the guard off too.** Typed fields and SQL parameters stop them, so the
+  report does not credit the guard.
+- **The known limit gets through.** Take everyone with a condition, subtract those on its usual drug and those with a
+  high lab, and add back those with both. That gives the people with neither, which can be a small group even when
+  all four counts are far apart. The guard compares answers two at a time, so it cannot see this.
+- **How to fix it.** Check whether the new answer and all earlier ones can be combined into a small group. That gets
+  slow as the history grows, so a real service would add a query budget for each user, fixed categories in place of
+  free cutoffs, and random noise.

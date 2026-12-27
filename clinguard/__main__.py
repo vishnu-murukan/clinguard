@@ -2,11 +2,8 @@
 import argparse
 import sys
 
-from . import badinputs, guard, metamorphic, pipeline, question, report
+from . import attack, badinputs, guard, metamorphic, pipeline, question, report
 from .ingest import DataError
-
-# Commands still to come, and the phase that builds each one.
-PLANNED = {"attack": 6}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -44,7 +41,9 @@ def build_parser() -> argparse.ArgumentParser:
         commands.add_parser(name, help=what).add_argument(
             "--data", required=True, help="folder holding the four CSV files; a small sample is used")
 
-    commands.add_parser("attack", help="run the privacy attack simulator")
+    attacks = commands.add_parser("attack", help="attack the API on a sample, with the guard off and on")
+    attacks.add_argument("--data", required=True, help="folder holding the four CSV files; a small sample is used")
+    attacks.add_argument("--out", default="out", help="folder for attack_report.md (default: out)")
     return parser
 
 
@@ -106,17 +105,15 @@ def history(args) -> int:
 
 def main() -> int:
     args = build_parser().parse_args()
-    built = {"run": run, "verify": verify, "question": ask_question, "serve": serve, "history": history,
-             "demo": demo, "badinputs": lambda a: badinputs.main(a.data),
-             "metamorphic": lambda a: metamorphic.main(a.data)}
-    if args.command in built:
-        try:
-            return built[args.command](args)
-        except DataError as error:
-            print(f"Error: {error}", file=sys.stderr)
-            return 1
-    print(f"'{args.command}' is not built yet (phase {PLANNED[args.command]}).", file=sys.stderr)
-    return 2
+    commands = {"run": run, "verify": verify, "question": ask_question, "serve": serve, "history": history,
+                "demo": demo, "badinputs": lambda a: badinputs.main(a.data),
+                "metamorphic": lambda a: metamorphic.main(a.data),
+                "attack": lambda a: attack.main(a.data, a.out)}
+    try:
+        return commands[args.command](args)
+    except DataError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

@@ -3,9 +3,6 @@
 Turns four raw patient CSV files into one clean, private dataset, and lets researchers
 count patients without seeing individuals.
 
-**Status:** in progress. The pipeline, private store, leak scan and query API work. The bad input
-and metamorphic tests run with one command each. The attack simulator is not built yet.
-
 ## Setup (Python 3.11+)
 
 ```
@@ -105,6 +102,17 @@ rows, and checks that the same patients are found.
 
 Both use a temporary folder, key and history, which are deleted at the end. Your own store
 and history are not touched. Both exit with an error code if anything fails.
+
+## Attack it
+
+```
+python -m clinguard attack --data PATH_TO_FOLDER
+```
+
+This plays a dishonest researcher against the real API on a temporary sample, with the guard off and then on. It
+prints the result of each attack and saves it as `attack_report.md` in the output folder. One attack is a
+known limit of the guard and is expected to get through. The command exits with an error code if
+any other attack does.
 
 ## Demo with another question
 

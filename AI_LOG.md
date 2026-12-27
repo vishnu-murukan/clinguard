@@ -11,8 +11,8 @@ An AI coding assistant was used throughout. Only things that really happened are
 **What the check turned up**
 - The plan missed a unit problem: 12,773 total protein rows are labelled `g/dL` but hold
   g/L values (60 to 80). Added a conversion rule.
-- The plan counts 19 patient-days with more than one HbA1c row. That is right for the raw
-  file; after exact duplicates are removed it is 18, and on 7 of them the values differ.
+- The plan's count of patient-days with more than one HbA1c row was right for the raw file, but
+  drops slightly once exact duplicates are removed. Some of those days have different values.
 
 **What AI got wrong**
 - Nothing found yet in this phase.
@@ -84,8 +84,8 @@ An AI coding assistant was used throughout. Only things that really happened are
 - Broke the guard on purpose in nine ways. The tests caught eight at first, and all nine after a fix.
 
 **What AI got wrong**
-- Three of its new API tests failed at first. The guard was right and the test data was wrong: a group
-  of 50 was refused because the default funnel had already shown 45 of the same people.
+- Three of its new API tests failed at first. The guard was right and the made-up test data was wrong: a
+  group was refused because the default funnel had already shown almost the same people.
 - Its test for two requests at the same moment still passed with the lock removed, because the two never
   really overlapped. The test now forces them to.
 - It expected one database thread per test to fix slow parallel tests. Measured, it helped by about a
@@ -112,3 +112,23 @@ An AI coding assistant was used throughout. Only things that really happened are
 **What I changed or rejected**
 - I asked for a safe way to load a demo store with another first question, without bypassing the guard.
 - I asked for the sets of patients to be compared in the metamorphic tests, not just the counts.
+
+## Phase 6: privacy attack simulator
+
+**What AI did**
+- Wrote six attacks that use only what a researcher can send and see, and scoring with the true data.
+- Kept "guard off" as a class inside the simulator, so the API has no such setting.
+- Searched the docs and outputs for counts that together reveal a small group.
+
+**What AI got wrong**
+- Its first run said SQL injection got through. It had used `%` as an attack, which is the correct unit for HbA1c,
+  so it was a normal question. The scoring also forgot to check that the group was small. Both fixed.
+- Its first attacker for the known weakness failed, and the report said BLOCKED. A check against the true data
+  showed the weakness was reachable and the attacker was just poor. With sensible targets it gets through.
+- The run report showed exact blank counts for the patients file, and two were only a few people apart. Counts of
+  people that do not go through the guard are now rounded to the nearest 10.
+- This log and the plan gave exact small counts of patient-days. They are now described in words.
+
+**What I changed or rejected**
+- I asked for the known weakness to be attacked and reported, not hidden.
+- I asked for the check of docs and outputs that found the last two problems above.

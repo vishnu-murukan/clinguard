@@ -63,12 +63,20 @@ def action(rule: str) -> str:
     return config.SEVERITY_ACTION[config.RULES[rule].severity]
 
 
-def _blanks(con, name: str) -> dict[str, int]:
+def _blanks(con, name: str) -> dict[str, str]:
     """Blank values left blank in kept rows, as they were in the source."""
     columns = [c for c in config.REQUIRED_COLUMNS[name]]
     tests = ", ".join(f'count(*) FILTER ("{column}" IS NULL)' for column in columns)
     values = con.execute(f"SELECT {tests} FROM judged_{name} WHERE removed_by IS NULL").fetchone()
-    return {column: n for column, n in zip(columns, values) if n}
+    # In the patients file a row is a person, so exact counts of similar size could reveal a few people.
+    return {column: about(n) if name == "patients" else f"{n:,}" for column, n in zip(columns, values) if n}
+
+
+def about(n: int) -> str:
+    """A count of people that has not been through the guard: rounded to the nearest 10."""
+    if 0 < n < config.MIN_COUNT:
+        return f"fewer than {config.MIN_COUNT}"
+    return f"about {round(n, -1):,}" if n else "0"
 
 
 def _list(con, sql: str) -> list[str]:
@@ -116,7 +124,7 @@ def as_text(report: dict) -> str:
     lines += ["", "A removed row is counted once, under the first rule it breaks.",
               "", "## Blank values kept as blank", ""]
     for name, blanks in report["blanks_kept"].items():
-        lines.append(f"- {name}: " + (", ".join(f"{c} {n:,}" for c, n in blanks.items()) or "none"))
+        lines.append(f"- {name}: " + (", ".join(f"{c} {n}" for c, n in blanks.items()) or "none"))
     lines += ["", "## Codes to review", "",
               "- Drug codes named by the text rule: " + (", ".join(report["drug_codes_named_by_text_rule"]) or "none"),
               "- Numeric lab codes not in the lookup: " + (", ".join(report["lab_codes_not_in_lookup"]) or "none"),

@@ -221,3 +221,10 @@ def test_run_report_hides_a_small_answer(run):
     assert asked["answer"] == guard.REFUSAL
     assert all(step["count"] is None for step in asked["funnel"])
     assert asked["pandas_finds_the_same_patients"]
+
+
+def test_report_rounds_counts_of_people(run):
+    people = [{"Id": f"test-patient-{n}", "DRIVERS": "" if n < 14 else f"D{n}00000",
+               "PASSPORT": "" if n < 3 else f"P{n}00000"} for n in range(30)]
+    blanks = run(patients=people).report["blanks_kept"]["patients"]
+    assert blanks["DRIVERS"] == "about 10" and blanks["PASSPORT"] == "fewer than 10"

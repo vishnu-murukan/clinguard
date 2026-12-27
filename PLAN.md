@@ -52,14 +52,14 @@ Measured on the supplied files. Use these to design rules, and never as constant
 |---|---|
 | patients and conditions use `YYYY-MM-DD`; medications and observations use `YYYY-MM-DDTHH:MM:SSZ` | Take the first 10 characters as the date, after validating the full value. Casting to a time zone type on a laptop set to IST can move late-evening records to the next day |
 | observations has 1,249 surplus exact-duplicate rows; the other files have none | Remove duplicates using the **full original row, before** cutting timestamps to dates |
-| 19 patient-days have more than one HbA1c row in the raw file, 18 after exact duplicates are removed. On 7 of those 18 the values differ | Do not deduplicate on patient + code + date |
+| A few patient-days have more than one HbA1c row, some with different values, even after exact duplicates are removed | Do not deduplicate on patient + code + date |
 | 70 medication rows have STOP before START | Keep the row, blank the STOP, count it |
 | STOP is blank on 22,007 conditions and 11,819 medications | Means ongoing or unknown. Keep |
 | ENCOUNTER is blank on 69,531 observations | Keep |
 | UNITS is blank on 51,831 observations, all of type text | Normal. A numeric row without a unit is quarantined |
 | 2,081 observations and 141 medications are dated after death | Mostly death certificates. Keep and flag |
 | No unknown patients, and no records before birth | Still check, because another folder may have them |
-| 7 repeats among SSNs, on different patient IDs | Never use SSN to identify or merge patients |
+| A few SSNs appear on more than one patient ID | Never use SSN to identify or merge patients |
 | Drug names vary in case (`amLODIPine`, `Amlodipine`), and include brands, strengths and forms | Needs generic name rules |
 | Observation 29303009 is an ECG trace of up to about 25,000 characters | Exclude from the private store as possibly identifying, and log the reason |
 | Creatinine `38483-4` reaches 89.2 mg/dL, but the values run on from normal with no gap | Not a unit mix-up. Keep, and flag the extreme values |
@@ -180,6 +180,7 @@ Each answer comes with a plain explanation of the codes, date rule and cutoff, p
 3. Threshold stepping: move the lab cutoff in tiny steps.
 4. Overlapping queries repeated to isolate one person.
 5. Guessing IDs and injecting SQL.
+6. The known limit: combining counts that are each 10 or more apart.
 
 The defence keeps the patient sets behind released counts, and refuses a new query that differs from a released one by 1 to 9 people. The report shows each attack with the defence off, then on. "Off" exists only inside the simulator, and is never an API setting.
 

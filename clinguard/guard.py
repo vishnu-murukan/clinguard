@@ -68,11 +68,18 @@ class History:
             if again:
                 con.execute("DELETE FROM released WHERE store_id = ?", [self.store_id])
                 con.execute("DELETE FROM started WHERE store_id = ?", [self.store_id])
-            if con.execute("SELECT 1 FROM started WHERE store_id = ?", [self.store_id]).fetchone():
+            if self._has_started(con):
                 return
             con.execute("INSERT INTO started VALUES (?)", [self.store_id])
             for patients in first_sets:
                 self._release(con, patients, everyone)
+
+    def _has_started(self, con) -> bool:
+        return con.execute("SELECT 1 FROM started WHERE store_id = ?", [self.store_id]).fetchone() is not None
+
+    def has_started(self) -> bool:
+        with self._locked() as con:
+            return self._has_started(con)
 
     def size(self) -> int:
         with self._locked() as con:
@@ -103,6 +110,8 @@ class GuardedStore:
 
     def _start(self, con, history: History, again: bool = False) -> None:
         """The store's default question goes first, so no other query can block it."""
+        if history.has_started() and not again:
+            return  # saves working out the default question; start() checks again under the lock
         found = query.steps(con, _default_question(con))
         history.start(_answer_first(found), len(found[0][1]), again)
 

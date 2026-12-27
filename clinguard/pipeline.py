@@ -10,7 +10,7 @@ from .ingest import DataError
 from .leakscan import LeakScanner
 
 BUILDING = "_building"  # files wait here until the leak scan has passed
-OUTPUT_FILES = {store.FILE_NAME, *report.FILE_NAMES}
+OUTPUT_FILES = {store.FILE_NAME, *report.FILE_NAMES, "attack_report.md"}
 
 
 def connect() -> duckdb.DuckDBPyConnection:
@@ -88,8 +88,7 @@ def _describe(folder: Path) -> dict:
         left_out = con.execute("SELECT count(*) FROM patients WHERE birth_date IS NULL").fetchone()[0]
         return {
             "columns": store.columns(con),
-            "birth_dates_left_out": f"{left_out:,}" if left_out >= config.MIN_COUNT
-                                    else f"fewer than {config.MIN_COUNT}",
+            "birth_dates_left_out": report.about(left_out),
             "record_dates_left_out_at_90_plus": hidden,
         }
     finally:
