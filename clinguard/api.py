@@ -11,7 +11,7 @@ from .guard import REFUSAL, GuardedStore
 from .ingest import DataError
 
 
-def create_app(out: str | Path, history_file: str | Path = config.HISTORY_FILE) -> FastAPI:
+def create_app(out: str | Path, history_file: str | Path | None = None) -> FastAPI:
     app = FastAPI(title="ClinGuard", description="Count patients without seeing individuals.")
     guarded = GuardedStore(out, history_file)
 
@@ -26,7 +26,7 @@ def create_app(out: str | Path, history_file: str | Path = config.HISTORY_FILE) 
     @app.get("/research-question")
     def research_question():
         """The default question, its rules and its step-by-step funnel."""
-        ask = question.load()
+        ask = guarded.default_question()
         funnel = guarded.funnel(ask)
         answer = funnel[-1]["count"]
         return {"question": ask.question,

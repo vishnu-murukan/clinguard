@@ -98,9 +98,11 @@ clinguard/
   question.py     loads a question file and explains the result
   report.py       run report: lineage, rule counts, checks
   verify.py       independent pandas check
+  sample.py       small temporary sample for the tests below
+  badinputs.py    makes bad test data and runs it
+  metamorphic.py  changes the input and compares the answers
   attack.py       privacy attack simulator
 questions/        research questions as small JSON files
-badinputs/        makes bad test data and runs it
 tests/
 README.md  DESIGN.md  AI_LOG.md
 ```

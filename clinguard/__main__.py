@@ -2,11 +2,11 @@
 import argparse
 import sys
 
-from . import guard, pipeline, question, report
+from . import badinputs, guard, metamorphic, pipeline, question, report
 from .ingest import DataError
 
 # Commands still to come, and the phase that builds each one.
-PLANNED = {"badinputs": 5, "attack": 6}
+PLANNED = {"attack": 6}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -34,7 +34,16 @@ def build_parser() -> argparse.ArgumentParser:
     history.add_argument("--out", default="out", help="folder holding the private store (default: out)")
     history.add_argument("--clear", action="store_true", help="forget them; the default question is released again")
 
-    commands.add_parser("badinputs", help="run the bad input tests")
+    demo = commands.add_parser("demo", help="build a separate store with a new key and another default question")
+    demo.add_argument("--data", required=True, help="folder holding the four CSV files")
+    demo.add_argument("--file", required=True, help="question JSON file to release first")
+    demo.add_argument("--out", default="out-demo", help="output folder (default: out-demo)")
+
+    for name, what in [("badinputs", "run the bad input tests"),
+                       ("metamorphic", "change the input in ways that should not matter, and compare")]:
+        commands.add_parser(name, help=what).add_argument(
+            "--data", required=True, help="folder holding the four CSV files; a small sample is used")
+
     commands.add_parser("attack", help="run the privacy attack simulator")
     return parser
 
@@ -42,6 +51,13 @@ def build_parser() -> argparse.ArgumentParser:
 def run(args) -> int:
     print(report.as_text(pipeline.run(pipeline.connect(), args.data, args.out)))
     print(f"Report and logs written to {args.out}")
+    return 0
+
+
+def demo(args) -> int:
+    print(report.as_text(pipeline.run_demo(pipeline.connect(), args.data, args.out, args.file)))
+    print(f"Demo store written to {args.out}. Use --out {args.out} with question, serve, verify and history.")
+    print("It has its own history, so do not give the same person answers from it and from the main store.")
     return 0
 
 
@@ -90,7 +106,9 @@ def history(args) -> int:
 
 def main() -> int:
     args = build_parser().parse_args()
-    built = {"run": run, "verify": verify, "question": ask_question, "serve": serve, "history": history}
+    built = {"run": run, "verify": verify, "question": ask_question, "serve": serve, "history": history,
+             "demo": demo, "badinputs": lambda a: badinputs.main(a.data),
+             "metamorphic": lambda a: metamorphic.main(a.data)}
     if args.command in built:
         try:
             return built[args.command](args)

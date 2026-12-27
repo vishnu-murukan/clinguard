@@ -86,7 +86,8 @@ def _too_small(n: int) -> bool:
 class GuardedStore:
     """The private store behind the guard. The API, the commands and the report all use this."""
 
-    def __init__(self, folder: str | Path, history_file: str | Path = config.HISTORY_FILE):
+    def __init__(self, folder: str | Path, history_file: str | Path | None = None):
+        """Without a history_file, the store itself decides: the main history or the demo one."""
         self.folder, self.history_file = Path(folder), history_file
 
     @contextmanager
@@ -94,14 +95,20 @@ class GuardedStore:
         # Opened for each request, so a new pipeline run is picked up at once.
         con = store.open_store(self.folder)
         try:
-            yield con, History(self.history_file, store.store_id(con))
+            info = store.read_info(con)
+            usual = config.DEMO_HISTORY_FILE if info.demo else config.HISTORY_FILE
+            yield con, History(self.history_file or usual, info.store_id)
         finally:
             con.close()
 
     def _start(self, con, history: History, again: bool = False) -> None:
-        """The default question goes first, so no other query can block it."""
-        found = query.steps(con, question.load())
+        """The store's default question goes first, so no other query can block it."""
+        found = query.steps(con, _default_question(con))
         history.start(_answer_first(found), len(found[0][1]), again)
+
+    def default_question(self) -> question.Question:
+        with self._open() as (con, _):
+            return _default_question(con)
 
     def count(self, ask: question.Filters) -> int | None:
         """Only the final count. None means refused."""
@@ -135,6 +142,10 @@ class GuardedStore:
     def history_size(self) -> int:
         with self._open() as (_, history):
             return history.size()
+
+
+def _default_question(con) -> question.Question:
+    return question.Question.model_validate_json(store.read_info(con).default_question)
 
 
 def _answer_first(found: list[tuple[str, set[str]]]) -> list[set[str]]:

@@ -28,8 +28,10 @@ def clean(con: duckdb.DuckDBPyConnection, data: str, today: date) -> dict[str, d
 
 def run(con, data: str, out: str, today: date | None = None,
         secret: bytes | None = None, shift_dates: bool = True,
-        history_file: str | Path = config.HISTORY_FILE) -> dict:
+        history_file: str | Path | None = None,
+        question_file: str | Path = question.DEFAULT_FILE, demo: bool = False) -> dict:
     """The whole pipeline. Nothing appears in `out` unless the leak scan finds no leak."""
+    asked = question.load(question_file)
     today = today or date.today()
     folder, building = Path(out), Path(out) / BUILDING
     _check_out_folder(folder)
@@ -40,11 +42,12 @@ def run(con, data: str, out: str, today: date | None = None,
     shutil.rmtree(building, ignore_errors=True)
     building.mkdir(parents=True)
     try:
-        checksums = [info["sha256"] for info in inputs.values()]
-        store.write(con, building, disguise, today, checksums, shift_dates)
+        checksums = "|".join(info["sha256"] for info in inputs.values())
+        info = store.Info(disguise.made_up_id("STO", checksums), demo, asked.model_dump_json())
+        store.write(con, building, disguise, today, info, shift_dates)
         result = report.build(con, inputs, today)
         result["private_store"] = _describe(building)
-        result["research_question"] = _answer(building, data, disguise, history_file)
+        result["research_question"] = _answer(building, data, disguise, history_file, question_file)
         report.write_logs(con, building)
         report.write(result, building)
 
@@ -93,7 +96,8 @@ def _describe(folder: Path) -> dict:
         con.close()
 
 
-def _ask_store(folder: Path | str, asked: question.Question) -> set[str]:
+def store_cohort(folder: Path | str, asked: question.Filters) -> set[str]:
+    """The matching made-up IDs, for checks inside the program. Never show them."""
     con = store.open_store(folder)
     try:
         return query.cohort(con, asked)
@@ -106,19 +110,39 @@ def _pandas_cohort(data: str, question_file, disguise: privacy.Disguise) -> set[
     return {disguise.made_up_id("PAT", patient) for patient in verify.cohort(data, question_file)}
 
 
-def _answer(folder: Path, data: str, disguise: privacy.Disguise, history_file) -> dict:
-    asked = question.load()
+def _answer(folder: Path, data: str, disguise: privacy.Disguise, history_file, question_file) -> dict:
+    asked = question.load(question_file)
     funnel = guard.GuardedStore(folder, history_file).funnel(asked)
-    same = _ask_store(folder, asked) == _pandas_cohort(data, question.DEFAULT_FILE, disguise)
+    same = store_cohort(folder, asked) == _pandas_cohort(data, question_file, disguise)
     return {"question": asked.question, "answer": guard.as_text(funnel[-1]["count"]),
             "funnel": funnel, "pandas_finds_the_same_patients": same}
+
+
+def _key_file(out: str) -> Path:
+    con = store.open_store(out)
+    try:
+        return config.DEMO_SECRET_FILE if store.read_info(con).demo else config.SECRET_FILE
+    finally:
+        con.close()
+
+
+def run_demo(con, data: str, out: str, question_file: str | Path) -> dict:
+    """A fresh store with a new key and its own default question. The guard works as usual.
+
+    A new key gives a new store ID, so the history starts empty without deleting anything.
+    """
+    question.load(question_file)  # stop on a bad file before replacing the demo key
+    if (Path(out) / store.FILE_NAME).exists() and _key_file(out) != config.DEMO_SECRET_FILE:
+        raise DataError("that folder holds the main store; use another folder for a demo")
+    return run(con, data, out, secret=privacy.new_secret(config.DEMO_SECRET_FILE),
+               question_file=question_file, demo=True)
 
 
 def check(data: str, out: str, question_file, secret: bytes | None = None) -> dict[str, set[str]]:
     """The matching patients found three ways, all under made-up IDs."""
     asked = question.load(question_file)
-    after = _ask_store(out, asked)
-    disguise = privacy.Disguise(secret or privacy.load_secret())
+    after = store_cohort(out, asked)
+    disguise = privacy.Disguise(secret or privacy.load_secret(_key_file(out)))
 
     con, today = connect(), date.today()
     clean(con, data, today)

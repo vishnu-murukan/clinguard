@@ -129,3 +129,6 @@ MAX_SHIFT_DAYS = 365       # each patient's dates move by 1 to this many days, e
 STATE_DIR = Path(__file__).parent.parent / ".clinguard"
 SECRET_FILE = STATE_DIR / "secret.key"
 HISTORY_FILE = STATE_DIR / "history.sqlite"  # patient sets behind released counts
+# Demo stores never share a key or a history with the main store.
+DEMO_SECRET_FILE = STATE_DIR / "demo" / "secret.key"
+DEMO_HISTORY_FILE = STATE_DIR / "demo" / "history.sqlite"

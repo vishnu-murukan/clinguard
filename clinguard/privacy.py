@@ -18,12 +18,19 @@ MADE_UP_ID = r"(PAT|ENC|PAY|NAM|ADR|SSN|DRV|PPT)-[0-9a-f]{24}"
 _FLAGS = "s.after_death, s.after_run_date"
 
 
-def load_secret(path: Path = config.SECRET_FILE) -> bytes:
+def new_secret(path: Path) -> bytes:
+    """Make a random key and save it, replacing any key already there."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch(mode=0o600)
+    path.write_text(secrets.token_hex(32), encoding="ascii")
+    return bytes.fromhex(path.read_text(encoding="ascii"))
+
+
+def load_secret(path: Path | None = None) -> bytes:
     """Read the secret key, creating a random one on the first run. Never print it."""
+    path = path or config.SECRET_FILE
     if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.touch(mode=0o600)
-        path.write_text(secrets.token_hex(32), encoding="ascii")
+        return new_secret(path)
     try:
         secret = bytes.fromhex(path.read_text(encoding="ascii").strip())
     except ValueError:

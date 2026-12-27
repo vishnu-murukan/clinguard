@@ -3,8 +3,8 @@
 Turns four raw patient CSV files into one clean, private dataset, and lets researchers
 count patients without seeing individuals.
 
-**Status:** in progress. The pipeline, private store, leak scan and query API work. The bad input tests and
-attack simulator are not built yet.
+**Status:** in progress. The pipeline, private store, leak scan and query API work. The bad input
+and metamorphic tests run with one command each. The attack simulator is not built yet.
 
 ## Setup (Python 3.11+)
 
@@ -91,5 +91,32 @@ answers are remembered, or to forget them:
 python -m clinguard history
 python -m clinguard history --clear
 ```
+
+## Test it with bad and changed input
+
+```
+python -m clinguard badinputs --data PATH_TO_FOLDER
+python -m clinguard metamorphic --data PATH_TO_FOLDER
+```
+
+`badinputs` adds six bad rows to a small sample and asks two bad queries, then shows what was expected and
+what happened. `metamorphic` changes a sample in five ways that should not matter, such as shuffling the
+rows, and checks that the same patients are found.
+
+Both use a temporary folder, key and history, which are deleted at the end. Your own store
+and history are not touched. Both exit with an error code if anything fails.
+
+## Demo with another question
+
+The guard may refuse a question that is too close to one already answered. To show such a question
+in a demo, build a separate store that releases it first:
+
+```
+python -m clinguard demo --data PATH_TO_FOLDER --file QUESTION.json
+python -m clinguard serve --out out-demo
+```
+
+The demo store has a new key and its own empty history, and the guard works as usual. Never give the same
+person answers from both the demo and the main store: the two histories do not know about each other.
 
 Data: Coherent Data Set, MITRE, CC BY 4.0. It is not included in this repository.

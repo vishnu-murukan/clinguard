@@ -95,3 +95,20 @@ An AI coding assistant was used throughout. Only things that really happened are
 - I asked for one guard for the API, the command and the funnel, and for the default question to be
   released first.
 - I asked for the effect of the run date on blank birth dates to be documented.
+
+## Phase 5: bad input and metamorphic tests
+
+**What AI did**
+- Wrote both commands, the temporary sample, the demo store and tests that prove a failure is reported.
+- Added checks that the bad queries are fair: one really matches a single patient, and the other is
+  allowed when asked alone.
+
+**What AI got wrong**
+- The path of the secret key was fixed when the program loaded, so two tests read the real key instead of
+  a temporary one. They only read it. The tests failed and showed the mistake. Fixed.
+- Its first "small" sample had 396,150 observations, because patients with diabetes have long records. It
+  tried running tests side by side first, which did not help. A profile showed the size was the problem.
+
+**What I changed or rejected**
+- I asked for a safe way to load a demo store with another first question, without bypassing the guard.
+- I asked for the sets of patients to be compared in the metamorphic tests, not just the counts.

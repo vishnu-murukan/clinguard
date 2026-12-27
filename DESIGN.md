@@ -26,7 +26,8 @@ and the high group averages 70.08. That fits 7.0 g/dL, not 70.
 - **Unusual values are flagged, never removed.** The limits in `config.py` are my own wide limits,
   not a clinical standard. 4,547 HbA1c results under 3% are flagged; they are very low for a
   real patient but do not affect an "above 5.7" question.
-- **Raw rows stay in memory** and spilling to disk is turned off. Removed rows are not copied
+- **Raw rows stay in memory** during a run, and spilling to disk is turned off. The one exception is the
+  small sample used by the test commands, described below. Removed rows are not copied
   anywhere: the log's file and row number point back to the source.
 - **Not carried into the clean tables:** costs, location, birthplace and ZIP. No question needs them.
 
@@ -103,5 +104,25 @@ cutoff may not be. The order of questions changes what is answered.
 
 **What can still leak.** Several people sharing answers are covered, since the history is shared. But a long
 series of overlapping counts, each 10 or more apart, can still be combined to work out a small group.
+Two stores of the same patients, such as a demo and the main one, can be compared with each other.
 A refusal also says a little: that something is under 10. In production I would add a query budget for
 each user, fixed age and lab categories, and random noise (differential privacy).
+
+## Bad input and metamorphic tests
+
+- **Real code, temporary data.** Both commands use the real pipeline and the real guard on a sample. The
+  sample holds raw rows, so it goes in the system's temporary folder, never inside a git
+  repository, and is deleted even if a test breaks. A power cut could leave it behind.
+- **Each check shows it is a fair test.** The query for one person is first confirmed to match exactly one
+  patient. The second of the two similar queries is first shown to be allowed when asked alone.
+- **Metamorphic testing is a known idea,** applied here: when the right answer is unknown, change the input in
+  a way that should not matter and check that the answer stays the same. The patients found are compared by their
+  original IDs, in memory only, not just the counts.
+- **Limit:** these tests can only find mistakes that show up when the input changes. A rule that is wrong in
+  the same way every time would pass, which is why the pandas check exists too.
+
+## Demo stores
+
+The store file records whether it is a demo and which question is released first. The program picks
+the key and history from that, so a store cannot be paired with the wrong history by mistake. A demo
+never overwrites the main store, and there is no setting that turns the guard off.
