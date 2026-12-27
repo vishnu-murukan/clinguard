@@ -15,7 +15,9 @@ Dumroo Hackathon 2026, Problem 3. Data: Coherent Data Set, MITRE, CC BY 4.0 (syn
 | Exact repeats | Keep one copy | 1,249 |
 | Heart traces (ECG) | Leave out: may identify a person | 2,144 |
 | Globulin says g/L, but values are already g/dL | Fix the label only | 12,773 |
-| Total protein says g/dL, but values of 60 to 80 are g/L | Divide by 10 | 12,773 |
+| Total protein says g/dL, but 60 to 80 is really g/L | Divide by 10 | 12,773 |
+| Dates and timestamps mixed | Keep the date as written, no time zone change | 1,848,226 |
+| Blank STOP date | Keep, and leave blank (ongoing or unknown) | 33,826 |
 | STOP before START | Keep the row, blank the STOP | 70 |
 | Dated after death / unusual lab value | Keep and flag | 2,206 / 4,827 |
 | Drug names | Use the generic name | 371,210 |
