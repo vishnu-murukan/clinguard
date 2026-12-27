@@ -1,0 +1,26 @@
+# Data: never committed, whatever it is called or wherever it sits
+data/
+*.csv
+*.zip
+*.parquet
+*.duckdb
+*.duckdb.wal
+*.db
+
+# Outputs, the secret key and the private query history
+out/
+out*/
+.clinguard/
+*.key
+.env*
+
+# The hackathon brief (not ours to republish)
+Dumroo-Hackathon-*.pdf
+
+# Python and editors
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+.idea/
