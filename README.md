@@ -3,7 +3,8 @@
 Turns four raw patient CSV files into one clean, private dataset, and lets researchers
 count patients without seeing individuals.
 
-**Status:** in progress. The commands are listed but not built yet.
+**Status:** in progress. `run` cleans the data and writes the run report. The private store and
+query API are not built yet.
 
 ## Setup (Python 3.11+)
 
@@ -20,5 +21,17 @@ python -m pytest
 ```
 python -m clinguard run --data PATH_TO_FOLDER --out out
 ```
+
+`PATH_TO_FOLDER` must hold `patients.csv`, `conditions.csv`, `medications.csv` and
+`observations.csv`. The supplied data takes a few seconds and about 1.6 GB of memory.
+
+| Output | What it holds |
+|---|---|
+| `run_report.md`, `run_report.json` | Checksums, rows per file, rows per rule. Totals only |
+| `reject_log.csv` | Every removed row: file, row number, rule, reason, action |
+| `change_log.csv` | Every kept row that was flagged or had its unit fixed |
+
+Row number 1 is the first row under the header. The logs hold no patient values or original
+IDs, but they are for the data operator only.
 
 Data: Coherent Data Set, MITRE, CC BY 4.0. It is not included in this repository.

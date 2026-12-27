@@ -8,20 +8,17 @@ from clinguard import config
 
 
 def test_every_rule_has_a_known_severity():
-    assert set(config.RULE_SEVERITY.values()) <= set(config.SEVERITY_ACTION)
+    assert {rule.severity for rule in config.RULES.values()} <= set(config.SEVERITY_ACTION)
 
 
 def test_unit_rules_lead_to_the_target_unit():
-    for (code, _), new_unit in config.UNIT_RELABEL.items():
-        assert config.LAB_UNITS[code]["unit"] == new_unit
-    for code, written_unit in config.UNIT_CONVERT:
-        assert config.LAB_UNITS[code]["unit"] != written_unit
+    for rule in config.UNIT_RULES:
+        assert rule.unit == config.LAB_UNITS[rule.code]["unit"]
 
 
-def test_hba1c_conversion_does_not_push_5_7_over_the_cutoff():
-    factor, offset = config.UNIT_CONVERT[(config.HBA1C, "mmol/mol")]
-    mmol_mol = (5.7 - offset) / factor
-    assert round(mmol_mol * factor + offset, config.CONVERTED_DECIMALS) == 5.7
+def test_only_total_protein_has_a_rule_that_rescales_its_own_unit():
+    same_label = {rule.code for rule in config.UNIT_RULES if rule.written == rule.unit}
+    assert same_label == {"2885-2"}
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")

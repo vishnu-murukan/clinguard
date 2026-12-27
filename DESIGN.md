@@ -11,3 +11,21 @@ Rules and numbers live in `clinguard/config.py`. The one-page summary comes in p
 
 Check on total protein: albumin + globulin from the same blood draw averages about 7.25,
 and the high group averages 70.08. That fits 7.0 g/dL, not 70.
+
+## Cleaning decisions
+
+- **Each row has one outcome.** A removed row is counted once, under the first rule it breaks,
+  so the totals add up. Kept comes from the clean table and removals come from the log, so a
+  lost row would stop the run.
+- **Exact duplicates go first**, on the full original row. After timestamps are cut to dates,
+  two real tests on one day could look the same.
+- **Conflicting patient rows** (one ID, different details) are set aside, not guessed at. Their
+  records then count as unknown patient. The supplied data has none.
+- **An impossible STOP or death date** is blanked and flagged. The record itself is still useful.
+- **A lab missing from the unit lookup** is kept only if the file gives it a single unit.
+- **Unusual values are flagged, never removed.** The limits in `config.py` are my own wide limits,
+  not a clinical standard. 4,547 HbA1c results under 3% are flagged; they are very low for a
+  real patient but do not affect an "above 5.7" question.
+- **Raw rows stay in memory** and spilling to disk is turned off. Removed rows are not copied
+  anywhere: the log's file and row number point back to the source.
+- **Not carried into the clean tables:** costs, location, birthplace and ZIP. No question needs them.

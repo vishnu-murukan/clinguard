@@ -2,8 +2,11 @@
 import argparse
 import sys
 
+from . import pipeline, report
+from .ingest import DataError
+
 # Commands still to come, and the phase that builds each one.
-PLANNED = {"run": 1, "verify": 2, "question": 4, "serve": 4, "badinputs": 5, "attack": 6}
+PLANNED = {"verify": 2, "question": 4, "serve": 4, "badinputs": 5, "attack": 6}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,8 +29,21 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def run(args) -> int:
+    try:
+        result = pipeline.run(pipeline.connect(), args.data, args.out)
+    except DataError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+    print(report.as_text(result))
+    print(f"Report and logs written to {args.out}")
+    return 0
+
+
 def main() -> int:
     args = build_parser().parse_args()
+    if args.command == "run":
+        return run(args)
     print(f"'{args.command}' is not built yet (phase {PLANNED[args.command]}).", file=sys.stderr)
     return 2
 
