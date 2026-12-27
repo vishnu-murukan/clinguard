@@ -132,3 +132,23 @@ An AI coding assistant was used throughout. Only things that really happened are
 **What I changed or rejected**
 - I asked for the known weakness to be attacked and reported, not hidden.
 - I asked for the check of docs and outputs that found the last two problems above.
+
+## Phase 7: fresh clone, second dataset and cleanup
+
+**What AI did**
+- Followed the README in a new clone, then ran every command on a random subset with new IDs and names.
+- Pinned every package, and added GitHub Actions for Windows, macOS and Linux.
+- Added tests for odd folders and data, split long functions, and searched the git history for data and keys.
+
+**What AI got wrong**
+- The README said Python 3.11, but the numpy version in use needs 3.12. Python 3.11 now gets an older numpy.
+- The README had no clone step, put the Windows and macOS commands in one block, and did not say what to do when
+  PowerShell blocks scripts.
+- File and database errors could still show a stack trace. They now give a one-line message. A database message can
+  quote patient data, so only the kind of error is shown.
+- Its own test for "guard off" searched the help text for words, and failed when the help was reworded. It now
+  checks the exact list of options.
+
+**What I changed or rejected**
+- I kept attack 6 as a documented limit instead of adding a fix now.
+- I asked for the second dataset, the edge cases and the three systems to be tested.

@@ -3,24 +3,47 @@
 Turns four raw patient CSV files into one clean, private dataset, and lets researchers
 count patients without seeing individuals.
 
-## Setup (Python 3.11+)
+## Setup
+
+You need Git and Python 3.11 to 3.14. On macOS and Linux, type `python3` in place of `python` in the
+first block.
 
 ```
+git clone https://github.com/vishnu-murukan/clinguard.git
+cd clinguard
 python -m venv .venv
-.venv\Scripts\activate          # Windows
-source .venv/bin/activate       # macOS and Linux
+```
+
+Turn the environment on, in every new terminal. On Windows:
+
+```
+.venv\Scripts\activate
+```
+
+If PowerShell says that running scripts is disabled, run `Set-ExecutionPolicy -Scope Process Bypass` first. It
+lasts until you close the window. On macOS and Linux:
+
+```
+source .venv/bin/activate
+```
+
+Then install the pinned packages and run the tests. The tests take a few minutes and use only made-up data:
+
+```
 python -m pip install -r requirements.txt
 python -m pytest
 ```
 
 ## Run
 
+Run every command from the project folder. Put quotes around a path that has spaces.
+
 ```
 python -m clinguard run --data PATH_TO_FOLDER --out out
 ```
 
 `PATH_TO_FOLDER` must hold `patients.csv`, `conditions.csv`, `medications.csv` and
-`observations.csv`. The supplied data takes a few seconds and about 1.6 GB of memory.
+`observations.csv`. Columns can be in any order, and extra columns are ignored. The supplied data takes a few seconds and about 1.6 GB of memory.
 
 | Output | What it holds |
 |---|---|
@@ -28,6 +51,7 @@ python -m clinguard run --data PATH_TO_FOLDER --out out
 | `run_report.md`, `run_report.json` | Checksums, rows per file and rule, the answer, the leak scan. Totals only |
 | `reject_log.csv` | Every removed row: file, row number, rule, reason, action |
 | `change_log.csv` | Every kept row that was flagged or had its unit fixed |
+| `attack_report.md` | Written by the `attack` command, below |
 
 The output folder must be empty or hold only earlier results. Nothing is written to it unless the
 leak scan finds no leak.
