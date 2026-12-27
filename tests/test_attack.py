@@ -98,7 +98,8 @@ def test_guard_off_exists_only_in_the_simulator(tmp_path):
     source = Path(clinguard.__file__).parent
     assert [path.name for path in source.glob("*.py") if "NoGuard" in path.read_text(encoding="utf-8")] == ["attack.py"]
     schema = str(api.create_app(tmp_path, tmp_path / "h.sqlite").openapi()).lower()
-    options = cli.build_parser().format_help().lower()
-    for word in ("noguard", "disable", "guard off", "unsafe"):
-        assert word not in schema and word not in options.replace("with the guard off and on", "")
+    assert not [word for word in ("guard", "disable", "unsafe") if word in schema.replace("clinguard", "")]
+    commands = cli.build_parser()._subparsers._group_actions[0].choices.values()
+    options = {option for command in commands for action in command._actions for option in action.option_strings}
+    assert options == {"-h", "--help", "--data", "--out", "--file", "--port", "--clear"}
     assert not [name for name in dir(config) if "OFF" in name or "DISABLE" in name]

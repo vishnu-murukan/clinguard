@@ -63,26 +63,28 @@ def run(data: str) -> tuple[Run, list[Result]]:
     if not base.patients:
         raise DataError("no sample patient matches the default question, so there is nothing to compare")
 
-    old, new = Disguise(key), Disguise(other_key)
+    same_data = "same private data"
     return base, [
-        _compare("Shuffle the rows of all four files", base, shuffled,
-                 {"same private data": shuffled.data == base.data}),
-        _compare(f"Add {copies} exact copies of observations", base, repeated,
-                 {"same private data": repeated.data == base.data,
-                  f"duplicates removed rose by {copies}": copies > 0
-                  and repeated.duplicates == base.duplicates + copies}),
+        _compare("Shuffle the rows of all four files", base, shuffled, {same_data: shuffled.data == base.data}),
+        _compare(f"Add {copies} exact copies of observations", base, repeated, {
+            same_data: repeated.data == base.data,
+            f"duplicates removed rose by {copies}": 0 < copies == repeated.duplicates - base.duplicates}),
         _compare("Use a new secret key", base, rekeyed,
-                 {"every made-up patient ID changed": not {old.made_up_id("PAT", i) for i in ids}
-                  & {new.made_up_id("PAT", i) for i in ids},
-                  "date shifts changed": sum(old.day_shift(i) != new.day_shift(i) for i in ids) > len(ids) / 2,
-                  "private data changed": all(rekeyed.data[t] != base.data[t] for t in base.data)}),
-        _compare(f"Rewrite {rewrites} HbA1c results in mmol/mol", base, converted,
-                 {"same private data": converted.data == base.data,
-                  f"units converted rose by {rewrites}": rewrites > 0
-                  and converted.converted == base.converted + rewrites}),
+                 _key_checks(ids, Disguise(key), Disguise(other_key))
+                 | {"private data changed": all(rekeyed.data[t] != base.data[t] for t in base.data)}),
+        _compare(f"Rewrite {rewrites} HbA1c results in mmol/mol", base, converted, {
+            same_data: converted.data == base.data,
+            f"units converted rose by {rewrites}": 0 < rewrites == converted.converted - base.converted}),
         _compare("Turn date shifting off", base, unshifted,
                  {"private dates changed": unshifted.data["observations"] != base.data["observations"]}),
     ]
+
+
+def _key_checks(ids: set[str], old: Disguise, new: Disguise) -> dict[str, bool]:
+    before, after = ({disguise.made_up_id("PAT", i) for i in ids} for disguise in (old, new))
+    moved = sum(old.day_shift(i) != new.day_shift(i) for i in ids)
+    # Two keys can give one patient the same shift by chance, so most must change, not all.
+    return {"every made-up patient ID changed": not before & after, "date shifts changed": moved > len(ids) / 2}
 
 
 def _compare(change: str, base: Run, changed: Run, more: dict[str, bool]) -> Result:

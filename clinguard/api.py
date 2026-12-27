@@ -43,6 +43,11 @@ def create_app(out: str | Path, history_file: str | Path | None = None) -> FastA
             raise DataError("there is no run report; run the pipeline first")
         return hide_small_rows(json.loads(path.read_text(encoding="utf-8")))
 
+    _add_error_replies(app)
+    return app
+
+
+def _add_error_replies(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     def bad_request(_: Request, error: RequestValidationError):
         return JSONResponse({"rejected": question.describe_errors(error.errors())}, status_code=422)
@@ -50,8 +55,6 @@ def create_app(out: str | Path, history_file: str | Path | None = None) -> FastA
     @app.exception_handler(DataError)
     def not_ready(_: Request, error: DataError):
         return JSONResponse({"error": str(error)}, status_code=503)
-
-    return app
 
 
 def hide_small_rows(report: dict) -> dict:

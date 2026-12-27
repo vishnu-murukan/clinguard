@@ -183,4 +183,4 @@ def test_pandas_version_shares_no_code_with_the_project():
     imported = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
     imported |= {"." * node.level + (node.module or "") for node in ast.walk(tree)
                  if isinstance(node, ast.ImportFrom)}
-    assert imported == {"json", "re", "pathlib", "numpy", "pandas"}
+    assert imported == {"json", "re", "pathlib", "pandas"}

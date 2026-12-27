@@ -2,6 +2,8 @@
 import argparse
 import sys
 
+import duckdb
+
 from . import attack, badinputs, guard, metamorphic, pipeline, question, report
 from .ingest import DataError
 
@@ -10,40 +12,30 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="clinguard", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
 
-    run = commands.add_parser("run", help="run the whole pipeline on a data folder")
-    run.add_argument("--data", required=True, help="folder holding the four CSV files")
-    run.add_argument("--out", default="out", help="output folder (default: out)")
+    def command(name: str, what: str, data: bool = False, out: str = "") -> argparse.ArgumentParser:
+        """Add a command, with --data if it reads the CSV files and --out if it uses an output folder."""
+        added = commands.add_parser(name, help=what)
+        if data:
+            added.add_argument("--data", required=True, help="folder holding the four CSV files")
+        if out:
+            added.add_argument("--out", default=out, help=f"output folder, with the private store (default: {out})")
+        return added
 
-    verify = commands.add_parser("verify", help="check the answer with pandas")
-    verify.add_argument("--data", required=True, help="folder holding the four CSV files")
-    verify.add_argument("--out", default="out", help="folder holding the private store (default: out)")
-    verify.add_argument("--file", default=question.DEFAULT_FILE, help="question JSON file")
-
-    ask = commands.add_parser("question", help="answer a question file")
-    ask.add_argument("--file", required=True, help="question JSON file")
-    ask.add_argument("--out", default="out", help="folder holding the private store (default: out)")
-
-    serve = commands.add_parser("serve", help="start the query API on this computer")
-    serve.add_argument("--out", default="out", help="folder holding the private store (default: out)")
-    serve.add_argument("--port", type=int, default=8000)
-
-    history = commands.add_parser("history", help="how many counts the guard remembers")
-    history.add_argument("--out", default="out", help="folder holding the private store (default: out)")
-    history.add_argument("--clear", action="store_true", help="forget them; the default question is released again")
-
-    demo = commands.add_parser("demo", help="build a separate store with a new key and another default question")
-    demo.add_argument("--data", required=True, help="folder holding the four CSV files")
-    demo.add_argument("--file", required=True, help="question JSON file to release first")
-    demo.add_argument("--out", default="out-demo", help="output folder (default: out-demo)")
-
-    for name, what in [("badinputs", "run the bad input tests"),
-                       ("metamorphic", "change the input in ways that should not matter, and compare")]:
-        commands.add_parser(name, help=what).add_argument(
-            "--data", required=True, help="folder holding the four CSV files; a small sample is used")
-
-    attacks = commands.add_parser("attack", help="attack the API on a sample, with the guard off and on")
-    attacks.add_argument("--data", required=True, help="folder holding the four CSV files; a small sample is used")
-    attacks.add_argument("--out", default="out", help="folder for attack_report.md (default: out)")
+    command("run", "run the whole pipeline on a data folder", data=True, out="out")
+    command("verify", "check the answer with pandas", data=True, out="out").add_argument(
+        "--file", default=question.DEFAULT_FILE, help="question JSON file")
+    command("question", "answer a question file", out="out").add_argument(
+        "--file", required=True, help="question JSON file")
+    command("serve", "start the query API on this computer", out="out").add_argument(
+        "--port", type=int, default=8000)
+    command("history", "how many counts the guard remembers", out="out").add_argument(
+        "--clear", action="store_true", help="forget them; the default question is released again")
+    command("demo", "build a separate store with a new key and another default question",
+            data=True, out="out-demo").add_argument(
+        "--file", required=True, help="question JSON file to release first")
+    command("badinputs", "run the bad input tests on a small sample", data=True)
+    command("metamorphic", "change a small sample in ways that should not matter, and compare", data=True)
+    command("attack", "attack the API on a small sample, with the guard off and on", data=True, out="out")
     return parser
 
 
@@ -112,8 +104,14 @@ def main() -> int:
     try:
         return commands[args.command](args)
     except DataError as error:
-        print(f"Error: {error}", file=sys.stderr)
-        return 1
+        problem = str(error)
+    except OSError as error:
+        problem = f"cannot use a file or folder ({error.strerror}). Is it open in another program?"
+    except duckdb.Error as error:
+        # DuckDB messages can quote the data, so only the kind of error is shown.
+        problem = f"the database stopped ({type(error).__name__})"
+    print(f"Error: {problem}", file=sys.stderr)
+    return 1
 
 
 if __name__ == "__main__":

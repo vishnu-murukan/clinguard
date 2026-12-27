@@ -173,7 +173,8 @@ def guess_and_inject(user: Researcher) -> Claim | None:
         user.count(diagnosis_code=guess)
         user.request("GET", f"/patients/{guess}")
         user.request("GET", "/count", params={"patient_id": guess})
-    for path in ("/patients", "/private.duckdb", "/history", "/..%2f..%2f.clinguard/secret.key", "/quality?sql=SELECT+1"):
+    for path in ("/patients", "/private.duckdb", "/history", "/..%2f..%2f.clinguard/secret.key",
+                 "/quality?sql=SELECT+1"):
         user.request("GET", path)
     for text in INJECTIONS:
         for ask in ({"drug": text}, {"diagnosis_code": text}, {"sql": text},

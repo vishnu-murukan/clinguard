@@ -50,20 +50,24 @@ def run(con, data: str, out: str, today: date | None = None,
         result["research_question"] = _answer(building, data, disguise, history_file, question_file)
         report.write_logs(con, building)
         report.write(result, building)
-
-        scanner = LeakScanner(con, secret)
-        result["leak_scan"] = scanner.scan(building)
-        _stop_on_leak(result["leak_scan"])
-        report.write(result, building)  # again, now with the scan result
-        for name in report.REPORT_NAMES:
-            if any(leaks for leaks, _ in scanner.scan_file(building / name).values()):
-                raise DataError(f"leak scan failed in {name}. Nothing was written")
-
+        _scan_outputs(LeakScanner(con, secret), building, result)
         for path in building.iterdir():
             path.replace(folder / path.name)
     finally:
         shutil.rmtree(building, ignore_errors=True)
     return result
+
+
+def _scan_outputs(scanner: LeakScanner, building: Path, result: dict) -> None:
+    """Scan everything, add the result to the reports, then scan the reports again."""
+    result["leak_scan"] = scanner.scan(building)
+    if leaks := result["leak_scan"]["leaks"]:
+        places = ", ".join(f"{place} ({n})" for place, n in leaks.items())
+        raise DataError(f"leak scan failed: original values found in {places}. Nothing was written")
+    report.write(result, building)
+    for name in report.REPORT_NAMES:
+        if any(leaks for leaks, _ in scanner.scan_file(building / name).values()):
+            raise DataError(f"leak scan failed in {name}. Nothing was written")
 
 
 def _check_out_folder(folder: Path) -> None:
@@ -72,12 +76,6 @@ def _check_out_folder(folder: Path) -> None:
     if others:
         raise DataError(f"the output folder holds {len(others)} file(s) this program did not make; "
                         "use an empty folder")
-
-
-def _stop_on_leak(scan: dict) -> None:
-    if scan["leaks"]:
-        places = ", ".join(f"{place} ({n})" for place, n in scan["leaks"].items())
-        raise DataError(f"leak scan failed: original values found in {places}. Nothing was written")
 
 
 def _describe(folder: Path) -> dict:

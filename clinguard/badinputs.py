@@ -59,29 +59,18 @@ def _row_cases(tables: dict, folder: Path) -> list[Result]:
         good, dict(good),
         good | {"DATE": f"{born - timedelta(days=1)}T10:00:00Z"},
     ]
-    con = pipeline.connect()
-    try:
-        pipeline.run(con, str(sample.write(tables, folder / "data")), str(folder / "out"),
-                     secret=secrets.token_bytes(32), history_file=folder / "history.sqlite")
-        stored = dict((n, (value, unit)) for n, value, unit in con.execute(
-            "SELECT row_number, value_number, unit FROM observations WHERE row_number >= ?", [first]).fetchall())
-    finally:
-        con.close()
+    stored = _run_pipeline(tables, folder, first)
     logged = _logged(folder / "out", first)
     rejects = (folder / "out" / "reject_log.csv").read_text(encoding="utf-8")
+    hidden, one_copy = stranger not in rejects, first + 4 in stored
 
     def removed(given: str, expected: str, row: int, rule: str, also: bool = True, note: str = "") -> Result:
         """The row must be out of the clean data and in the log under the right rule."""
         actual = f"{_outcome(logged.get(row))}{note}"
         return Result(given, expected, actual, row not in stored and logged.get(row, ("",))[0] == rule and also)
 
-    value, unit = stored.get(first, (None, None))
-    hidden, one_copy = stranger not in rejects, first + 4 in stored
     return [
-        Result("HbA1c of 53 mmol/mol", "Converted to about 7.0 %, and logged",
-               f"stored as {value} {unit}; {_outcome(logged.get(first))}",
-               unit == "%" and value is not None and abs(value - 7.0) < 0.05
-               and logged.get(first, ("",))[0] == "unit_converted"),
+        _converted(stored.get(first, (None, None)), logged.get(first)),
         removed("HbA1c of 6.0 in 'furlongs'", "Quarantined", first + 1, "unknown_or_missing_unit"),
         removed("HbA1c dated 2020-02-30", "Rejected", first + 2, "bad_or_blank_required_date"),
         removed("HbA1c for a patient who is not in patients.csv", "Rejected, with no original ID in the log",
@@ -90,6 +79,26 @@ def _row_cases(tables: dict, folder: Path) -> list[Result]:
                 f"; first copy {'kept' if one_copy else 'LOST'}"),
         removed("HbA1c dated the day before the patient was born", "Rejected", first + 6, "date_before_birth"),
     ]
+
+
+def _converted(stored: tuple, logged: tuple[str, str] | None) -> Result:
+    value, unit = stored
+    return Result("HbA1c of 53 mmol/mol", "Converted to about 7.0 %, and logged",
+                  f"stored as {value} {unit}; {_outcome(logged)}",
+                  unit == "%" and value is not None and abs(value - 7.0) < 0.05
+                  and logged is not None and logged[0] == "unit_converted")
+
+
+def _run_pipeline(tables: dict, folder: Path, first: int) -> dict[int, tuple[float, str]]:
+    """Run the sample, then return the added rows that were kept: row number -> (value, unit)."""
+    con = pipeline.connect()
+    try:
+        pipeline.run(con, str(sample.write(tables, folder / "data")), str(folder / "out"),
+                     secret=secrets.token_bytes(32), history_file=folder / "history.sqlite")
+        return {row: (value, unit) for row, value, unit in con.execute(
+            "SELECT row_number, value_number, unit FROM observations WHERE row_number >= ?", [first]).fetchall()}
+    finally:
+        con.close()
 
 
 def _good_row(tables: dict) -> tuple[dict, date]:

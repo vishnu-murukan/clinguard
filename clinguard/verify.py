@@ -13,7 +13,6 @@ import json
 import re
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 
@@ -76,7 +75,7 @@ def _high_labs(folder, ask, births, first):
     labs = _read(folder, "observations", ["DATE", "PATIENT", "CODE", "VALUE", "UNITS"])
     labs = _with_dates(labs[labs["CODE"].str.strip() == ask["lab_code"]], "DATE", births)
     unit = labs["UNITS"].str.strip()
-    value = pd.to_numeric(labs["VALUE"].str.strip(), errors="coerce").replace([np.inf, -np.inf], np.nan)
+    value = pd.to_numeric(labs["VALUE"].str.strip(), errors="coerce").replace([float("inf"), float("-inf")], float("nan"))
     if ask["lab_code"] == "4548-4":
         value = value.where(unit != "mmol/mol", (value * 0.09148 + 2.152).round(2))
         unit = unit.replace("mmol/mol", "%")
