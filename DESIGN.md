@@ -38,4 +38,5 @@ and the high group averages 70.08. That fits 7.0 g/dL, not 70.
 - **Limit:** it does not know brand names or the globulin and total protein fixes, so it cannot
   confirm a question that depends on those. Such a question would normally show up as a mismatch.
 - Someone born on 29 February turns 18 on 1 March in a year without a 29 February.
-- `verify` also hides counts under the minimum, so its output is safe to share.
+- `verify` hides counts under the minimum, but it is a tool for the data operator. It does not stop
+  someone comparing two similar questions; the query API has to do that.
