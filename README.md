@@ -172,7 +172,7 @@ clinguard/
   leakscan.py                 searches every output for original values
   question.py, query.py       question files, and finding the patients
   guard.py, api.py            small-count guard and query API
-  dashboard.py, static/       dashboard page
+  dashboard.py, static/       dashboard page, with one script for each page
   research_report.py          the report to download
   report.py, verify.py        run report, and the separate pandas check
   sample.py, badinputs.py, metamorphic.py, attack.py    self-checks on a sample

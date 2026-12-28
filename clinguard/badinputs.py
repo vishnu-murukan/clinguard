@@ -46,7 +46,8 @@ def run(data: str) -> list[Result]:
 
 # --- Cases 1 to 6: bad rows through the pipeline ---------------------------
 
-def _row_cases(tables: dict, folder: Path) -> list[Result]:
+def _add_bad_rows(tables: dict) -> tuple[int, str]:
+    """Add seven rows to the sample. Returns the first one's row number and the unknown patient's ID."""
     good, born = _good_row(tables)
     stranger = str(uuid.uuid4())
     rows = tables["observations"]
@@ -59,6 +60,11 @@ def _row_cases(tables: dict, folder: Path) -> list[Result]:
         good, dict(good),
         good | {"DATE": f"{born - timedelta(days=1)}T10:00:00Z"},
     ]
+    return first, stranger
+
+
+def _row_cases(tables: dict, folder: Path) -> list[Result]:
+    first, stranger = _add_bad_rows(tables)
     stored = _run_pipeline(tables, folder, first)
     logged = _logged(folder / "out", first)
     rejects = (folder / "out" / "reject_log.csv").read_text(encoding="utf-8")

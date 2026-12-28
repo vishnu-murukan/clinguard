@@ -160,5 +160,5 @@ def test_the_code_version_works_without_git(monkeypatch):
 
 def test_the_button_is_there_only_with_an_answer(start):  # noqa: F811
     assert 'id="download" hidden' in start().get("/").text
-    script = (dashboard.STATIC / "app.js").read_text(encoding="utf-8")
+    script = (dashboard.STATIC / "query.js").read_text(encoding="utf-8")
     assert "if (count !== undefined) offerReport(ask);" in script and script.count("offerReport(null)") == 2

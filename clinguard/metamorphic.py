@@ -59,18 +59,23 @@ def run(data: str) -> tuple[Run, list[Result]]:
         runs = [start("base", tables), start("shuffled", _shuffle(tables)), start("repeated", copied),
                 start("rekeyed", tables, other_key), start("converted", rewritten),
                 start("unshifted", tables, shift_dates=False)]
-        base, shuffled, repeated, rekeyed, converted, unshifted = [run.result() for run in runs]
+        finished = [run.result() for run in runs]
+    base = finished[0]
     if not base.patients:
         raise DataError("no sample patient matches the default question, so there is nothing to compare")
+    return base, _compare_all(finished, copies, rewrites, _key_checks(ids, Disguise(key), Disguise(other_key)))
 
+
+def _compare_all(runs: list[Run], copies: int, rewrites: int, key_checks: dict[str, bool]) -> list[Result]:
+    """Compare each changed run with the first one."""
+    base, shuffled, repeated, rekeyed, converted, unshifted = runs
     same_data = "same private data"
-    return base, [
+    return [
         _compare("Shuffle the rows of all four files", base, shuffled, {same_data: shuffled.data == base.data}),
         _compare(f"Add {copies} exact copies of observations", base, repeated, {
             same_data: repeated.data == base.data,
             f"duplicates removed rose by {copies}": 0 < copies == repeated.duplicates - base.duplicates}),
-        _compare("Use a new secret key", base, rekeyed,
-                 _key_checks(ids, Disguise(key), Disguise(other_key))
+        _compare("Use a new secret key", base, rekeyed, key_checks
                  | {"private data changed": all(rekeyed.data[t] != base.data[t] for t in base.data)}),
         _compare(f"Rewrite {rewrites} HbA1c results in mmol/mol", base, converted, {
             same_data: converted.data == base.data,

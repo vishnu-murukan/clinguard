@@ -15,6 +15,7 @@ from .guard import GuardedStore
 from .ingest import DataError
 
 STATIC = Path(__file__).parent / "static"
+SCRIPTS = ("common.js", "field.js", "overview.js", "query.js", "quality.js", "privacy.js", "app.js")
 # Fixed lists, not read from the store, so a dropdown never shows what the patients have.
 NAMES = json.loads((Path(__file__).parent / "lookups" / "readable_names.json").read_text(encoding="utf-8"))
 DRUGS = sorted({name for names in REVIEWED.values() for name in names.split(SEPARATOR)})
@@ -55,8 +56,8 @@ def add_pages(app: FastAPI, guarded: GuardedStore, out: Path) -> None:
 
     add_file("/", "index.html", "text/html")
     add_file("/dashboard/style.css", "style.css", "text/css")
-    add_file("/dashboard/field.js", "field.js", "text/javascript")
-    add_file("/dashboard/app.js", "app.js", "text/javascript")
+    for name in SCRIPTS:
+        add_file(f"/dashboard/{name}", name, "text/javascript")
 
     @app.get("/dashboard/options", include_in_schema=False)
     def options():

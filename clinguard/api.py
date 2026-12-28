@@ -12,8 +12,18 @@ from .ingest import DataError
 
 def create_app(out: str | Path, history_file: str | Path | None = None) -> FastAPI:
     app = FastAPI(title="ClinGuard", description="Count patients without seeing individuals.")
-    guarded, answered = GuardedStore(out, history_file), research_report.Answered(Path(out))
+    out, guarded = Path(out), GuardedStore(out, history_file)
     research_report.code_version()  # the version that is running, not one checked out later
+    _add_counts(app, guarded, out)
+    _add_information(app, guarded, out)
+    dashboard.add_pages(app, guarded, out)
+    _add_error_replies(app)
+    return app
+
+
+def _add_counts(app: FastAPI, guarded: GuardedStore, out: Path) -> None:
+    """Counting patients, and a report on a count already given."""
+    answered = research_report.Answered(out)
 
     @app.post("/count")
     def count(filters: question.Filters):
@@ -31,10 +41,13 @@ def create_app(out: str | Path, history_file: str | Path | None = None) -> FastA
         n = guarded.count(filters) if filters in answered else None
         if n is None:
             return JSONResponse({"refused": research_report.REFUSAL}, status_code=403)
-        page = research_report.build(guarded, Path(out), filters, n, quality())
+        page = research_report.build(guarded, out, filters, n, _read_quality(out))
         return HTMLResponse(page, headers={
             "Content-Disposition": 'attachment; filename="clinguard-report.html"', "Cache-Control": "no-store"})
 
+
+def _add_information(app: FastAPI, guarded: GuardedStore, out: Path) -> None:
+    """The default question and the row totals."""
     @app.get("/research-question")
     def research_question():
         """The default question, its rules and its step-by-step funnel."""
@@ -50,11 +63,7 @@ def create_app(out: str | Path, history_file: str | Path | None = None) -> FastA
     @app.get("/quality")
     def quality():
         """Rows in, kept and removed, and rows per rule."""
-        return hide_small_rows(dashboard.read_run_report(Path(out)))
-
-    dashboard.add_pages(app, guarded, Path(out))
-    _add_error_replies(app)
-    return app
+        return _read_quality(out)
 
 
 def _add_error_replies(app: FastAPI) -> None:
@@ -65,6 +74,10 @@ def _add_error_replies(app: FastAPI) -> None:
     @app.exception_handler(DataError)
     def not_ready(_: Request, error: DataError):
         return JSONResponse({"error": str(error)}, status_code=503)
+
+
+def _read_quality(out: Path) -> dict:
+    return hide_small_rows(dashboard.read_run_report(out))
 
 
 def hide_small_rows(report: dict) -> dict:
