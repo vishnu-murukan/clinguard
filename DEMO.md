@@ -10,7 +10,7 @@ Replace `PATH_TO_FOLDER` with your data folder. The times are from one Windows l
 
 | Command | Time | Expected |
 |---|---|---|
-| `python -m pytest` | A few minutes | 278 passed |
+| `python -m pytest` | A few minutes | 279 passed |
 | `python -m clinguard metamorphic --data PATH_TO_FOLDER` | 25 to 50 s | 5 of 5 passed |
 | `python -m clinguard attack --data PATH_TO_FOLDER` | About 30 s | 5 of 5 blocked, known limit got through |
 
@@ -40,8 +40,8 @@ and scans for leaks."
 decilitre, but 12,773 values were really per litre, so we divide those by 10. For globulin only the label was wrong, so
 dividing would have broken it."
 
-**Show:** reload the dashboard's Overview page. The dots play each step for about 8 seconds and end at the same answer.
-Click **Replay** to play it again.
+**Show:** reload the dashboard's Overview page and click **Run**. The dots play the steps for about 8 seconds and end at the
+same answer. Click **Run** to play it again.
 
 ### 1:05 Same answer, three ways (30 s, the command takes 7 to 13 s)
 

@@ -120,10 +120,10 @@ function drawField([answer, options], box) {
   const middle = make("div", "middle", name, number, under);
   const list = make("ol", "funnel", ...steps.map((step) =>
     make("li", "", step.label, make("strong", "", step.count === null ? "Hidden" : shown(step.count)))));
-  const replay = make("button", "plain", "Replay");
-  replay.type = "button";
+  const run = make("button", "", "Run");
+  run.type = "button";
   for (const node of [canvas, middle]) node.setAttribute("aria-hidden", "true");
-  box.replaceChildren(canvas, middle, list, replay);
+  box.replaceChildren(canvas, middle, list, run);
 
   let before = 0;
   const show = (n) => {
@@ -139,15 +139,19 @@ function drawField([answer, options], box) {
   };
   field?.pause();
   field = new PatientField(canvas, steps, show);
+  const wait = () => {
+    box.classList.add("waiting");
+    field.wait(lessMotion.matches);
+  };
   const start = () => {
     before = 0;
-    replay.hidden = lessMotion.matches;
+    box.classList.remove("waiting");
     if (lessMotion.matches) field.finish();
     else field.play();
   };
-  replay.addEventListener("click", start);
-  lessMotion.onchange = start;
-  start();
+  run.addEventListener("click", start);
+  lessMotion.onchange = wait;
+  wait();
   if (byId("overview").hidden) field.pause();
 }
 

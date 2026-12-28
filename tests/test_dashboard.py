@@ -97,6 +97,11 @@ def test_the_patient_field_gets_only_names_and_released_counts():
     assert "count: step.hidden ? null : step.count" in page
 
 
+def test_overview_plays_only_after_run_is_clicked():
+    script = (dashboard.STATIC / "app.js").read_text(encoding="utf-8")
+    assert 'run.addEventListener("click", start);' in script and "\n  wait();" in script and "\n  start();" not in script
+
+
 def test_motion_can_be_turned_off():
     assert "prefers-reduced-motion: reduce" in (dashboard.STATIC / "style.css").read_text(encoding="utf-8")
     assert "if (lessMotion.matches) field.finish();" in (dashboard.STATIC / "app.js").read_text(encoding="utf-8")

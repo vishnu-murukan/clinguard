@@ -90,6 +90,7 @@ header { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 /* Patient field. No blur here: the canvas repaints on every frame. */
 .field { position: relative; min-height: 460px; overflow: hidden; -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8, 12, 22, .5); }
 .field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.waiting .middle, .waiting .funnel { visibility: hidden; } /* only dots until Run is clicked */
 .field > .state { position: absolute; inset: 0; justify-content: center; }
 .middle { position: absolute; inset: 0 0 70px; display: grid; place-content: center; justify-items: center; text-align: center; pointer-events: none; }
 .middle .step { color: var(--text); font-size: 21px; font-weight: 600; text-shadow: 0 0 14px var(--page), 0 0 6px var(--page); }

@@ -90,12 +90,12 @@ internet. Run `attack` too, or the Privacy page says "Not run".
 
 | Page | Shows |
 |---|---|
-| Overview | The patient field: one dot per patient, playing the steps to the answer, with row totals and the checks |
+| Overview | The patient field: one dot per patient. Click Run to play the steps to the answer. Also row totals and the checks |
 | Query | A form that counts patients through the guard, and a report to download |
 | Data Quality | Where the rows of each file went, and rows by rule |
 | Privacy | Leaks found, the minimum count and every attack result |
 
-Replay and Play attacks run the animations again. If your system is set to reduce motion, the pages show the
+Run and Play attacks start the animations, as often as you like. If your system is set to reduce motion, the pages show the
 final state instead.
 
 The guard remembers every new query, as it does in the API.

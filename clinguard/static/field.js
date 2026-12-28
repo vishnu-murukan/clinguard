@@ -76,9 +76,11 @@ class PatientField {
   /* Where the living dots gather: a wide field at first, then an ever tighter ring round the number. */
   group() {
     const share = this.steps.length > 1 ? this.step / (this.steps.length - 1) : 1;
-    const half = { x: this.width / 2, y: (this.height - this.floor) / 2 };
+    this.base = this.waiting ? 0 : this.floor;
+    const half = { x: this.width / 2, y: (this.height - this.base) / 2 };
     const scale = Math.min(1, half.x / 290, half.y / 270);
-    const inner = { x: mix(290, 186, share) * scale, y: mix(150, 186, share) * scale };
+    const hole = this.waiting ? 0 : scale; // room for the number, once there is one
+    const inner = { x: mix(290, 186, share) * hole, y: mix(150, 186, share) * hole };
     const outer = { x: Math.max(inner.x + 8, mix(half.x * 0.97, 246 * scale, share ** 0.7)),
                     y: Math.max(inner.y + 8, mix(half.y * 0.95, 246 * scale, share)) };
     const living = this.dots.slice(0, this.alive);
@@ -98,7 +100,7 @@ class PatientField {
 
   begin(n, now) {
     const { count } = this.steps[n];
-    this.onStep(n);
+    if (!this.waiting) this.onStep(n);
     if (count === null) return; // hidden: nothing moves, so the dots give nothing away
     this.dots.forEach((dot, i) => { if (dot.to && i < this.alive) dot.from = this.place(dot, now); });
     const left = Math.min(this.alive ?? Infinity, this.dotsFor(count));
@@ -107,9 +109,11 @@ class PatientField {
     this.oldTeal = this.teal ?? 0;
     this.teal = this.steps.length > 1 ? n / (this.steps.length - 1) : 1;
     this.oldSize = this.dotSize ?? 1;
+    this.oldBase = this.base;
     this.step = n;
     this.moved = now;
     this.group();
+    this.oldBase ??= this.base;
   }
 
   place(dot, now) {
@@ -119,16 +123,36 @@ class PatientField {
   }
 
   reset() {
-    this.alive = this.dotSize = this.teal = undefined;
+    this.alive = this.dotSize = this.teal = this.base = undefined;
     this.step = 0;
-    this.started = this.moved = performance.now();
+    this.born = this.started = this.moved = performance.now();
+    this.waiting = false;
     this.next = 0;
     for (const dot of this.dots) { dot.from = dot.to = null; dot.fell = 0; }
   }
 
-  play() {
+  /* Only the drifting dots: no number, no step names, and nothing plays. */
+  wait(still) {
+    this.pause();
     this.reset();
-    this.fresh = true;
+    this.waiting = true;
+    this.fresh = !still;
+    this.begin(0, still ? this.started - 60000 : this.started);
+    this.next = this.steps.length;
+    if (!still) return this.run();
+    this.still = true;
+    this.draw(this.started);
+  }
+
+  play() {
+    if (this.waiting) { // carry on from where the dots are
+      this.waiting = this.fresh = false;
+      this.started = performance.now();
+      this.next = 0;
+    } else {
+      this.reset();
+      this.fresh = true;
+    }
     this.run();
   }
 
@@ -162,11 +186,12 @@ class PatientField {
 
   draw(now) {
     if (this.alive === undefined || !this.width) return;
-    const { pen } = this, middle = { x: this.width / 2, y: (this.height - this.floor) / 2 };
-    const share = ease(Math.min(1, (now - this.moved) / MOVE_MS));
+    const { pen } = this, share = ease(Math.min(1, (now - this.moved) / MOVE_MS));
+    const middle = { x: this.width / 2, y: (this.height - mix(this.oldBase, this.base, share)) / 2 };
     const teal = mix(this.oldTeal, this.teal, share), size = mix(this.oldSize, this.dotSize, share) * 13;
-    const arrive = this.fresh ? Math.min(1, (now - this.started) / 900) : 1;
-    const spin = this.still ? 0 : ((now - this.started) / 1000) * 0.035;
+    const arrive = this.fresh ? Math.min(1, (now - this.born) / 900) : 1;
+    // While waiting the dots drift in place, or a long wait would turn the field out of its panel.
+    const spin = this.still || this.waiting ? 0 : Math.max(0, now - this.started) / 1000 * 0.035;
     pen.clearRect(0, 0, this.width, this.height);
     pen.globalCompositeOperation = "lighter";
     this.drawHalo(middle, teal, now);
