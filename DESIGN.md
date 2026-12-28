@@ -138,6 +138,10 @@ never overwrites the main store, and there is no setting that turns the guard of
   so a new field in a report does not appear by accident.
 - **Dropdown names are a fixed list,** not read from the store. A list made from the patients would show which
   rare conditions exist. The cost is that a code outside the list can only be asked through the API or a question file.
+- **The patient field is a drawing of released counts.** It gets only step names and counts from `/research-question`.
+  Which dots stay is random, so no dot is a certain patient. A hidden step says "Hidden" and moves no dots, because the
+  number of dots leaving would show the count. Above 20,000 patients, each dot stands for an equal share.
+- **Attack animations show saved results.** They play what `attack` wrote. They do not run an attack.
 - **Row totals hidden by `/quality` stay hidden.** If any part of a sum is hidden, the whole sum is.
 - **Values are added as text,** and the browser is told to refuse inline scripts and other sites.
 - **Limit:** opening `/docs`, the page FastAPI makes, loads its files from the internet. The dashboard does not.

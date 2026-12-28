@@ -90,10 +90,13 @@ Then open `http://127.0.0.1:8000`. It works on this computer only and needs no i
 
 | Page | Shows |
 |---|---|
-| Overview | Rows in and kept, the answer with its steps, and the checks |
+| Overview | The patient field: one dot per patient, playing the steps to the answer. Also row totals and the checks |
 | Query | A form that counts patients through the guard |
-| Data Quality | Rows by file and by rule |
+| Data Quality | Where the rows of each file went, and rows by rule |
 | Privacy | Leaks found, the minimum count and every attack result |
+
+**Replay** and **Play attacks** run the animations again. If your system is set to reduce motion, the pages show the
+final state instead.
 
 Every new query is remembered by the guard, as in the API.
 

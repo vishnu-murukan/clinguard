@@ -3,66 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>ClinGuard</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/dashboard/style.css">
+  <script src="/dashboard/field.js" defer></script>
   <script src="/dashboard/app.js" defer></script>
 </head>
 <body>
-  <aside>
-    <p class="brand">ClinGuard</p>
+  <div class="lights" aria-hidden="true"><i></i><i></i></div>
+
+  <aside class="glass">
+    <div class="brand">
+      <svg viewBox="0 0 48 54" aria-hidden="true">
+        <defs>
+          <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2DE2C5"/><stop offset="1" stop-color="#8B5CF6"/>
+          </linearGradient>
+        </defs>
+        <path d="M24 3 43 10v15c0 13-8 21-19 26C13 46 5 38 5 25V10Z" fill="none" stroke="url(#brand)" stroke-width="3" stroke-linejoin="round"/>
+        <g fill="#2DE2C5"><circle cx="24" cy="25" r="4.5"/><circle cx="24" cy="14.5" r="2"/><circle cx="33" cy="20" r="2"/><circle cx="33" cy="31" r="2"/><circle cx="24" cy="36.5" r="2"/><circle cx="15" cy="31" r="2"/><circle cx="15" cy="20" r="2"/></g>
+      </svg>
+      <span>ClinGuard</span>
+    </div>
     <nav aria-label="Pages">
-      <a href="#overview">Overview</a>
-      <a href="#query">Query</a>
-      <a href="#quality">Data Quality</a>
-      <a href="#privacy">Privacy</a>
+      <a href="#overview">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg>Overview</a>
+      <a href="#query">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>Query</a>
+      <a href="#quality">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5c5 0 4 12 9 12h4M3 18h5c5 0 4-12 9-12h4"/></svg>Data Quality</a>
+      <a href="#privacy">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V6Z"/></svg>Privacy</a>
     </nav>
   </aside>
 
   <main>
     <section id="overview" aria-labelledby="overview-title" hidden>
-      <h1 id="overview-title" tabindex="-1">Overview</h1>
+      <header>
+        <h1 id="overview-title" tabindex="-1">Overview</h1>
+        <div class="checks" id="checks"></div>
+      </header>
+      <div class="glass field" id="field"></div>
       <div class="cards four" id="row-cards"></div>
-      <div class="panel answer-panel">
-        <div>
-          <h2>Research answer</h2>
-          <div id="answer" role="status"></div>
-        </div>
-        <div>
-          <h2>Cohort funnel</h2>
-          <div id="funnel"></div>
-        </div>
-      </div>
-      <div class="cards three" id="checks"></div>
     </section>
 
     <section id="query" aria-labelledby="query-title" hidden>
-      <h1 id="query-title" tabindex="-1">Query</h1>
+      <header><h1 id="query-title" tabindex="-1">Query</h1></header>
       <div class="split">
-        <form class="panel" id="query-form" novalidate>
-          <div class="field">
+        <form class="glass panel" id="query-form" novalidate>
+          <div class="line">
             <label for="diagnosis">Diagnosis</label>
             <select id="diagnosis"></select>
           </div>
-          <div class="field">
+          <div class="line">
             <label for="drug">Drug</label>
             <select id="drug"></select>
           </div>
-          <div class="field">
+          <div class="line">
             <label for="lab">Lab</label>
             <select id="lab"></select>
           </div>
-          <div class="field">
+          <div class="line">
             <label for="cutoff">Cutoff above <span id="unit"></span></label>
             <input id="cutoff" type="text" inputmode="decimal" autocomplete="off" aria-describedby="cutoff-error">
-            <p class="field-error" id="cutoff-error" hidden>Invalid number</p>
+            <p class="line-error" id="cutoff-error" hidden>Invalid number</p>
           </div>
-          <div class="field">
+          <div class="line">
             <label for="age">Minimum age</label>
             <input id="age" type="text" inputmode="numeric" autocomplete="off" aria-describedby="age-error">
-            <p class="field-error" id="age-error" hidden>Invalid age</p>
+            <p class="line-error" id="age-error" hidden>Invalid age</p>
           </div>
-          <div class="field">
+          <div class="line">
             <label for="timing">Timing</label>
             <select id="timing">
               <option value="any_time">Any date</option>
@@ -74,7 +86,7 @@
             <button type="reset" class="plain">Reset</button>
           </div>
         </form>
-        <div class="panel result-panel">
+        <div class="glass panel result-panel">
           <h2>Result</h2>
           <div id="result" role="status"></div>
         </div>
@@ -82,26 +94,24 @@
     </section>
 
     <section id="quality" aria-labelledby="quality-title" hidden>
-      <h1 id="quality-title" tabindex="-1">Data Quality</h1>
-      <div class="split even">
-        <div class="panel">
-          <h2 id="files-title">By file</h2>
-          <div id="files"></div>
-        </div>
-        <div class="panel">
-          <h2 id="rules-title">By rule</h2>
-          <div id="rules"></div>
-        </div>
+      <header><h1 id="quality-title" tabindex="-1">Data Quality</h1></header>
+      <div class="glass panel">
+        <h2>Row flow</h2>
+        <div id="flow"></div>
+      </div>
+      <div class="glass panel">
+        <div class="heading"><h2 id="rules-title">Rows by rule</h2><span class="tag">Log scale</span></div>
+        <div id="rules"></div>
       </div>
     </section>
 
     <section id="privacy" aria-labelledby="privacy-title" hidden>
-      <h1 id="privacy-title" tabindex="-1">Privacy</h1>
+      <header>
+        <h1 id="privacy-title" tabindex="-1">Privacy</h1>
+        <button type="button" class="plain" id="play-attacks" hidden>Play attacks</button>
+      </header>
       <div class="cards three" id="privacy-cards"></div>
-      <div class="panel">
-        <h2 id="attacks-title">Attacks</h2>
-        <div id="attacks"></div>
-      </div>
+      <div id="attacks"></div>
     </section>
   </main>
 </body>

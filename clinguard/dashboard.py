@@ -55,6 +55,7 @@ def add_pages(app: FastAPI, guarded: GuardedStore, out: Path) -> None:
 
     add_file("/", "index.html", "text/html")
     add_file("/dashboard/style.css", "style.css", "text/css")
+    add_file("/dashboard/field.js", "field.js", "text/javascript")
     add_file("/dashboard/app.js", "app.js", "text/javascript")
 
     @app.get("/dashboard/options", include_in_schema=False)

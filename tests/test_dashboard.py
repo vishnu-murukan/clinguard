@@ -11,7 +11,8 @@ from clinguard.api import create_app
 from test_api import finished, start  # noqa: F401  (fixtures)
 
 PRIVATE = re.compile(r"(PAT|ENC|PAY|STO|SSN)-[0-9a-f]{6}|test-patient|\d{4}-\d{2}-\d{2}|row_number")
-PAGE_FILES = {"/": "text/html", "/dashboard/style.css": "text/css", "/dashboard/app.js": "text/javascript"}
+PAGE_FILES = {"/": "text/html", "/dashboard/style.css": "text/css", "/dashboard/app.js": "text/javascript",
+              "/dashboard/field.js": "text/javascript"}
 ATTACKS = [{"attack": "Narrow filter", "guard_off": True, "guard_on": False},
            {"attack": "Combined counts", "guard_off": True, "guard_on": True}]
 
@@ -86,6 +87,19 @@ def test_a_refused_query_gives_no_hints(start):  # noqa: F811
                                                                                      separators=(",", ":")))}
     script = (dashboard.STATIC / "app.js").read_text(encoding="utf-8")
     assert "refused" not in script.replace("countOrRefused", "").replace('"Refused"', "")  # the reason is never read
+
+
+def test_the_patient_field_gets_only_names_and_released_counts():
+    script = (dashboard.STATIC / "field.js").read_text(encoding="utf-8")
+    assert "fetch" not in script and "/" + "count" not in script  # it cannot ask for anything itself
+    assert "if (count === null) return;" in script  # a hidden step moves no dots
+    page = (dashboard.STATIC / "app.js").read_text(encoding="utf-8")
+    assert "count: step.hidden ? null : step.count" in page
+
+
+def test_motion_can_be_turned_off():
+    assert "prefers-reduced-motion: reduce" in (dashboard.STATIC / "style.css").read_text(encoding="utf-8")
+    assert "if (lessMotion.matches) field.finish();" in (dashboard.STATIC / "app.js").read_text(encoding="utf-8")
 
 
 def test_html_and_sql_in_the_fields_are_only_values(start):  # noqa: F811

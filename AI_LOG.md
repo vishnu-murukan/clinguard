@@ -187,3 +187,17 @@ Only things that really happened are recorded here. Below, "AI" means Claude Cod
 **What I changed or rejected**
 - Changed my earlier decision and had the dashboard built, on a separate branch.
 - Required every patient count to go through the guard, and attack 6 to be shown in red.
+
+### Dark redesign
+
+**What AI did**
+- Rebuilt the look of the four pages, and wrote the patient field and attack animations in plain JavaScript.
+- Checked in a real browser: numbers against the reports, hidden steps, reduced motion, a narrow screen and drawing speed.
+
+**What AI got wrong**
+- The word "Refused" first overlapped the shield. Seen in a screenshot. Fixed.
+- A table for screen readers made the Data Quality page too wide on a phone. The browser check found it. Fixed.
+
+**What I changed or rejected**
+- Replaced my earlier light style with a dark one, on a separate branch.
+- Chose the patient field, and required that a hidden step must not move the dots.
