@@ -13,7 +13,7 @@ Only things that really happened are recorded here. Below, "AI" means Claude Cod
 
 **What the check turned up**
 - The plan missed a unit problem: 12,773 total protein rows are labelled `g/dL` but hold
-  g/L values (60 to 80). Added a conversion rule.
+  g/L values (60 to 80). A conversion rule was added.
 - The plan's count of patient-days with more than one HbA1c row was right for the raw file, but
   drops slightly once exact duplicates are removed. Some of those days have different values.
 
@@ -34,9 +34,9 @@ Only things that really happened are recorded here. Below, "AI" means Claude Cod
 **What AI got wrong**
 - The first drug name rule read `MG/ACTUAT` as a second ingredient, so four inhaler and spray
   drugs got names like "actuat metered dose inhaler / albuterol". Reading through all 161 names
-  showed it. Fixed, with a test.
+  showed it. It is fixed and has a test.
 - It blamed slow tests on loading lookup tables one row at a time and rewrote that part. The
-  tests barely got faster. Profiling showed no slow step: each test runs a whole pipeline.
+  tests barely got faster. Profiling showed there was no slow step, because each test runs a whole pipeline.
 
 **What the check turned up**
 - 2,065 observations are flagged as after death, not the plan's 2,081. The other 16 are ECG
@@ -112,7 +112,7 @@ Only things that really happened are recorded here. Below, "AI" means Claude Cod
 
 **What AI got wrong**
 - The path of the secret key was fixed when the program loaded, so two tests read the real key instead of
-  a temporary one. They only read it. The tests failed and showed the mistake. Fixed.
+  a temporary one. They only read it. The tests failed and showed the mistake, which is fixed.
 - Its first "small" sample had 396,150 observations, because patients with diabetes have long records. It
   tried running tests side by side first, which did not help. A profile showed the size was the problem.
 
@@ -130,7 +130,7 @@ Only things that really happened are recorded here. Below, "AI" means Claude Cod
 
 **What AI got wrong**
 - Its first run said SQL injection got through. It had used `%` as an attack, which is the correct unit for HbA1c,
-  so it was a normal question. The scoring also forgot to check that the group was small. Both fixed.
+  so it was a normal question. The scoring also forgot to check that the group was small. Both are fixed.
 - Its first attacker for the known weakness failed, and the report said BLOCKED. A check against the true data
   showed the weakness was reachable and the attacker was just poor. With sensible targets it gets through.
 - The run report showed exact blank counts for the patients file, and two were only a few people apart. Counts of
@@ -168,8 +168,8 @@ Only things that really happened are recorded here. Below, "AI" means Claude Cod
 - Wrote the README, the one-pager and the demo script, and finished this log from my answers.
 
 **What AI got wrong**
-- It had written in `DESIGN.md` that the simulator idea came from security testing, without asking me. Corrected.
-- This log said "I asked for" about things that Claude (chat) had suggested and I had approved. Corrected.
+- It had written in `DESIGN.md` that the simulator idea came from security testing, without asking me. This is corrected.
+- This log said "I asked for" about things that Claude (chat) had suggested and I had approved. This is corrected.
 
 **What I changed or rejected**
 - Rejected fixing attack 6 at the last minute.
@@ -182,7 +182,7 @@ Only things that really happened are recorded here. Below, "AI" means Claude Cod
 - Opened the page in a real browser, compared every number with the reports, and typed HTML and SQL into the fields.
 
 **What AI got wrong**
-- The first "By file" table was too wide for its panel. The browser check found it. Fixed.
+- The first "By file" table was too wide for its panel. The browser check found it, and it is fixed.
 
 **What I changed or rejected**
 - Changed my earlier decision and had the dashboard built, on a separate branch.
@@ -195,8 +195,8 @@ Only things that really happened are recorded here. Below, "AI" means Claude Cod
 - Checked in a real browser: numbers against the reports, hidden steps, reduced motion, a narrow screen and drawing speed.
 
 **What AI got wrong**
-- The word "Refused" first overlapped the shield. Seen in a screenshot. Fixed.
-- A table for screen readers made the Data Quality page too wide on a phone. The browser check found it. Fixed.
+- The word "Refused" first overlapped the shield. A screenshot showed it, and it is fixed.
+- A table for screen readers made the Data Quality page too wide on a phone. The browser check found it, and it is fixed.
 
 **What I changed or rejected**
 - Replaced my earlier light style with a dark one, on a separate branch.
@@ -212,8 +212,9 @@ The idea was suggested by AI, and I chose it.
 - Downloaded real reports in a browser, printed them and ran the leak scan on them.
 
 **What AI got wrong**
-- The first commands in a report for a new question left out the pipeline run they depend on. Fixed.
-- One new test used a group too close to another one, and the guard refused it. The test was changed, not the guard.
+- The first commands in a report for a new question left out the pipeline run they depend on. This is fixed.
+- One new test used a group too close to another one, and the guard refused it. The guard was right, so the test was
+  changed.
 
 **What I changed or rejected**
 - Rejected a what-if preview and a privacy observatory, because they could help an attacker find small groups.

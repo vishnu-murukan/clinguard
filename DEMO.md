@@ -6,7 +6,7 @@ Replace `PATH_TO_FOLDER` with your data folder. The times are from one Windows l
 
 1. Open a terminal in the project folder, make the text large, and activate the environment:
    `.venv\Scripts\activate` on Windows, or `source .venv/bin/activate` on macOS and Linux.
-2. Run these once. They are too slow to wait for live:
+2. Run these once, because they are too slow to run live:
 
 | Command | Time | Expected |
 |---|---|---|
@@ -62,7 +62,7 @@ python -m clinguard badinputs --data PATH_TO_FOLDER
 
 **Expected:** `8 of 8 passed`.
 
-**Say:** "Six bad rows and two bad queries. An impossible date is rejected. An unknown unit is set aside. A query built to
+**Say:** "This tries six bad rows and two bad queries. An impossible date is rejected. An unknown unit is set aside. A query built to
 find one patient is refused. So is a second query that differs from the first by one person."
 
 ### 2:10 Attacks (40 s)
@@ -71,14 +71,14 @@ Show the dashboard's Privacy page and click **Play attacks**. The full text is i
 
 **Expected:** five attacks `Blocked`, and `Combined counts` in red as `Got through`.
 
-**Say:** "This plays a dishonest researcher, with the guard off and then on. Five attacks are blocked. ID guessing and SQL
-injection fail even without the guard, so it gets no credit for those. The last one, attack 6, gets through. It combines four counts that
-are far apart, and the guard compares only two at a time. In production I would check combinations, limit queries per user
-and add random noise."
+**Say:** "This acts as a dishonest researcher, with the guard off and then on. Five attacks are blocked. ID guessing and SQL
+injection fail even without the guard, so it gets no credit for those. The last one, attack 6, gets through. It combines
+four counts that are far apart, and the guard compares only two at a time. In production I would check combinations,
+limit queries per user and add random noise."
 
 ### 2:50 Close (10 s)
 
-**Say:** "This lowers the risk. It does not remove it, and the report shows where it still fails."
+**Say:** "This lowers the risk but does not remove it, and the attack report shows where it still fails."
 
 ## If there is time, or if asked: the report (20 s)
 
@@ -86,7 +86,7 @@ On the Query page, click **Count patients**, then **Download report**, and open 
 
 **Expected:** 66 patients, all five steps, `Pandas check: Match`, the command, the code version and the data checksums.
 
-**Say:** "This is one page to print or share. It has only what the dashboard already shows, plus what is needed to run it
+**Say:** "This is one page to print or share. It has what the dashboard already shows, plus what you need to run it
 again. A refused question gets no report, and a question pandas has not checked says so."
 
 ## If something goes wrong

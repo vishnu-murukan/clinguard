@@ -3,10 +3,10 @@
 ClinGuard turns four raw patient CSV files into one clean, private dataset. Researchers can count patients, but
 never see a record.
 
-- **Cleans** dates, units, drug names and repeated rows, and logs every row it removes.
-- **Protects** patients with made-up IDs, shifted dates and grouped ages.
-- **Refuses** any count that could describe fewer than 10 patients.
-- **Checks itself:** separate pandas code, a leak scan, bad inputs and privacy attacks.
+- It cleans dates, units, drug names and repeated rows, and logs every row it removes.
+- It protects patients with made-up IDs, shifted dates and grouped ages.
+- It refuses any count that could describe fewer than 10 patients.
+- It checks its own work with separate pandas code, a leak scan, bad inputs and privacy attacks.
 
 Built for the Dumroo Hackathon 2026, Problem 3. All patients in the data are synthetic.
 
@@ -61,14 +61,14 @@ Any other folder with the same files and columns works too. Columns can be in an
 python -m clinguard run --data PATH_TO_FOLDER --out out
 ```
 
-This one command does everything: it cleans the data, builds the private dataset, answers the research question, checks
-the answer with pandas and scans for leaks. On the supplied data it takes about 10 to 20 seconds on a laptop and 1.6 GB of
-memory. Put quotes around a path that has spaces.
+This one command cleans the data, builds the private dataset, answers the research question, checks
+the answer with pandas and scans for leaks. On the supplied data it takes about 10 to 20 seconds on a laptop and uses
+1.6 GB of memory. Put quotes around a path that has spaces.
 
 | File in `out` | What it holds |
 |---|---|
 | `private.duckdb` | The private dataset |
-| `run_report.md`, `run_report.json` | Rows per file and rule, the answer, the leak scan. Totals only |
+| `run_report.md`, `run_report.json` | Rows per file and rule, the answer and the leak scan, as totals only |
 | `reject_log.csv` | Every removed row: file, row number, rule, reason, action |
 | `change_log.csv` | Every kept row that was flagged or had its unit fixed |
 | `attack_report.md`, `attack_report.json` | Written by the `attack` command |
@@ -85,22 +85,22 @@ memory. Put quotes around a path that has spaces.
 python -m clinguard serve
 ```
 
-Then open `http://127.0.0.1:8000`. It works on this computer only and needs no internet. Run the pipeline first. Run
-`attack` too, or the Privacy page says "Not run".
+Run the pipeline first, then open `http://127.0.0.1:8000`. The dashboard works on this computer only and needs no
+internet. Run `attack` too, or the Privacy page says "Not run".
 
 | Page | Shows |
 |---|---|
-| Overview | The patient field: one dot per patient, playing the steps to the answer. Also row totals and the checks |
+| Overview | The patient field: one dot per patient, playing the steps to the answer, with row totals and the checks |
 | Query | A form that counts patients through the guard, and a report to download |
 | Data Quality | Where the rows of each file went, and rows by rule |
 | Privacy | Leaks found, the minimum count and every attack result |
 
-**Replay** and **Play attacks** run the animations again. If your system is set to reduce motion, the pages show the
+Replay and Play attacks run the animations again. If your system is set to reduce motion, the pages show the
 final state instead.
 
-Every new query is remembered by the guard, as in the API.
+The guard remembers every new query, as it does in the API.
 
-**Download report** appears on the Query page after an answer. It saves one HTML page that prints on 1 to 2 A4 pages: the
+A Download report button appears on the Query page after an answer. It saves one HTML page that prints on 1 to 2 A4 pages: the
 question, rules and codes, count, steps, data quality, privacy checks, and how to get the same result again.
 
 - A refused question has no report.
@@ -183,7 +183,7 @@ tests/
 
 ## Limits
 
-This lowers the risk of identifying a patient. It does not remove it. The guard compares answers two at a time, so
+ClinGuard lowers the risk of identifying a patient but does not remove it. The guard compares answers two at a time, so
 several counts combined can still reveal a small group. See [DESIGN.md](DESIGN.md).
 
 ## Credit

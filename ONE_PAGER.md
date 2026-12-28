@@ -26,25 +26,25 @@ Unknown patients, impossible dates and records before birth are rejected. The su
 
 ## Privacy
 
-- **Made-up IDs:** a keyed hash (HMAC-SHA256) replaces names, addresses and all ID numbers. Location is dropped.
-- **Date shifting:** each patient's dates all move by the same 1 to 365 days, so gaps and the answer stay the same.
-- **Ages 90+:** shown as one group, with no birth date and only the order of days.
-- **Minimum count of 10:** smaller groups are refused, and so are counts that leave out 1 to 9 patients.
+- A keyed hash (HMAC-SHA256) replaces names, addresses and all ID numbers with made-up IDs. Location is dropped.
+- Each patient's dates all move by the same 1 to 365 days, so gaps and the answer stay the same.
+- Ages 90+ are shown as one group, with no birth date and only the order of days.
+- The minimum count is 10. Smaller groups are refused, and so are counts that leave out 1 to 9 patients.
 
-**Several queries that together reveal one person.** The guard remembers the set of patients behind each answer and refuses a new one that differs from any earlier one by 1 to 9 people. **What still gets through:** attack 6 combines four counts that are far apart and isolates a group under 10, because the guard compares answers only two at a time. **In production:** check combinations of answers, limit queries per user, use fixed age and lab groups, and add random noise (differential privacy).
+**Several queries that together reveal one person.** The guard remembers the set of patients behind each answer and refuses a new one that differs from any earlier one by 1 to 9 people. Attack 6 still gets through. It combines four counts that are far apart and isolates a group under 10, because the guard compares answers only two at a time. In production I would check combinations of answers, limit queries per user, use fixed age and lab groups, and add random noise (differential privacy).
 
 ## My own feature: a privacy attack simulator
 
-It plays a dishonest researcher, with the guard off and then on. The guard stops narrow filters, subtraction, tiny cutoff steps and repeated overlaps. ID guessing and SQL injection fail even with it off. Claude (chat) suggested the idea during planning, building on the brief's question about combined queries. I chose to include it.
+It acts as a dishonest researcher, with the guard off and then on. The guard stops narrow filters, subtraction, tiny cutoff steps and repeated overlaps. ID guessing and SQL injection fail even with it off. Claude (chat) suggested the idea during planning, building on the brief's question about combined queries. I chose to include it.
 
 ## Limits, and what was left out
 
-- The risk is lower, not zero. The store still has one row per patient, so only its operator should hold it.
+- The risk is lower, but it is not zero. The store still has one row per patient, so only its operator should hold it.
 - The guard also refuses some honest questions, and there are no user accounts.
-- Left out: a fix for attack 6 (the brief asks for an explanation, not code).
+- I left out a fix for attack 6 (the brief asks for an explanation, not code).
 
 ## AI log (full version in AI_LOG.md)
 
 - **Used for:** Claude (chat) compared the problems, wrote the plan, drafted prompts and rechecked results. Claude Code wrote the code, tests and documents. I approved each phase.
 - **Got wrong:** the plan missed the total protein problem. A test for two requests at once passed with the lock removed. The first attack 6 was too weak and looked blocked.
-- **I changed or rejected:** limited the protein rule to one lab code, and rejected rewriting the git history, a last-minute fix for attack 6, and a what-if preview that could help an attacker. I first rejected a dashboard, then added one.
+- **I changed or rejected:** I limited the protein rule to one lab code. I rejected rewriting the git history, a last-minute fix for attack 6, and a what-if preview that could help an attacker. I first rejected a dashboard, then added one.
