@@ -76,18 +76,26 @@ def add_pages(app: FastAPI, guarded: GuardedStore, out: Path) -> None:
 
     @app.get("/dashboard/status", include_in_schema=False)
     def status():
-        """The results of the checks. Only the fields named here leave the reports."""
-        report = _read(out / "run_report.json")
-        if report is None:
-            raise DataError("there is no run report; run the pipeline first")
-        attacks = _read(out / "attack_report.json")
-        return {
-            "pandas_match": report["research_question"]["pandas_finds_the_same_patients"],
-            "leaks": sum(report["leak_scan"]["leaks"].values()),
-            "dates_shifted": report["private_store"].get("dates_shifted"),  # missing in older reports
-            "minimum_count": config.MIN_COUNT,
-            "attacks": attacks and [{key: row[key] for key in ("attack", "guard_off", "guard_on")} for row in attacks],
-        }
+        return checks(out)
+
+
+def checks(out: Path) -> dict:
+    """The results of the checks. Only the fields named here leave the reports."""
+    report, attacks = read_run_report(out), _read(out / "attack_report.json")
+    return {
+        "pandas_match": report["research_question"]["pandas_finds_the_same_patients"],
+        "leaks": sum(report["leak_scan"]["leaks"].values()),
+        "dates_shifted": report["private_store"].get("dates_shifted"),  # missing in older reports
+        "minimum_count": config.MIN_COUNT,
+        "attacks": attacks and [{key: row[key] for key in ("attack", "guard_off", "guard_on")} for row in attacks],
+    }
+
+
+def read_run_report(out: Path) -> dict:
+    report = _read(out / "run_report.json")
+    if report is None:
+        raise DataError("there is no run report; run the pipeline first")
+    return report
 
 
 def _read(path: Path):

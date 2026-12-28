@@ -128,6 +128,7 @@ button {
 button:hover:enabled { box-shadow: 0 0 30px rgba(45, 226, 197, .45); }
 button.plain { background: rgba(8, 14, 24, .75); border-color: rgba(45, 226, 197, .5); color: var(--teal); }
 button:disabled { opacity: .55; cursor: default; }
+.result-panel .heading { min-height: 46px; }
 .result-panel { display: flex; flex-direction: column; min-height: 420px; }
 #result { flex: 1; display: grid; place-items: center; }
 .reveal { position: relative; display: grid; place-content: center; justify-items: center; width: min(520px, 100%); aspect-ratio: 1; text-align: center; }

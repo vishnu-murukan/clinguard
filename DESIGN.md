@@ -142,6 +142,11 @@ never overwrites the main store, and there is no setting that turns the guard of
   Which dots stay is random, so no dot is a certain patient. A hidden step says "Hidden" and moves no dots, because the
   number of dots leaving would show the count. Above 20,000 patients, each dot stands for an equal share.
 - **Attack animations show saved results.** They play what `attack` wrote. They do not run an attack.
+- **The downloaded report adds no patient counts.** The server makes one only for a question `/count` has already
+  answered, and asks the guard again first. Refused and never-asked questions get the same reply, and nothing is run.
+  Middle steps appear only if the Overview page shows them, because each new step would release another count.
+- **The report says only what was checked.** The pandas result is saved for the default question only, so any other
+  question says "Not checked". Data checksums are of whole files and describe no patient.
 - **Row totals hidden by `/quality` stay hidden.** If any part of a sum is hidden, the whole sum is.
 - **Values are added as text,** and the browser is told to refuse inline scripts and other sites.
 - **Limit:** opening `/docs`, the page FastAPI makes, loads its files from the internet. The dashboard does not.

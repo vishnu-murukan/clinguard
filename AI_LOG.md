@@ -201,3 +201,20 @@ Only things that really happened are recorded here. Below, "AI" means Claude Cod
 **What I changed or rejected**
 - Replaced my earlier light style with a dark one, on a separate branch.
 - Chose the patient field, and required that a hidden step must not move the dots.
+
+## Phase 10: research report
+
+The idea was suggested by AI, and I chose it.
+
+**What AI did**
+- Added the report, its button on the Query page and its tests.
+- Saw that the middle steps of a new question would release new counts, so the report says "Not shown" for them.
+- Downloaded real reports in a browser, printed them and ran the leak scan on them.
+
+**What AI got wrong**
+- The first commands in a report for a new question left out the pipeline run they depend on. Fixed.
+- One new test used a group too close to another one, and the guard refused it. The test was changed, not the guard.
+
+**What I changed or rejected**
+- Rejected a what-if preview and a privacy observatory, because they could help an attacker find small groups.
+- Required "Not checked" for questions pandas has not checked, and no report for refused questions.

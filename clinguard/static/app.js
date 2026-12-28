@@ -181,6 +181,7 @@ function countOrRefused(count) {
 
 const form = byId("query-form");
 let options = null;
+let answered = null; // the filters behind the count on the page, for its report
 let latest = 0; // a slow reply to an earlier query must not replace a newer one
 
 function fillSelect(id, items, chosen) {
@@ -218,6 +219,7 @@ function formChanged() {
   for (const id of ["age", "cutoff"]) markField(id, true);
   latest += 1;
   byId("submit").disabled = false;
+  offerReport(null);
   byId("result").replaceChildren(make("p", "state", "Not run"));
 }
 
@@ -250,6 +252,7 @@ function readForm() {
 async function runQuery(event) {
   event.preventDefault();
   const result = byId("result"), ask = readForm();
+  offerReport(null);
   if (!ask) {
     result.replaceChildren(make("p", "state error", "Check the form"));
     return;
@@ -257,14 +260,14 @@ async function runQuery(event) {
   const mine = ++latest;
   byId("submit").disabled = true;
   result.replaceChildren(make("p", "state", "Counting"));
-  let content;
+  let content, count;
   try {
     const reply = await fetch("/count", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ask),
     });
     if (reply.status === 403) content = countOrRefused(undefined);
     else if (reply.status === 422) content = [make("p", "state error", "Check the form")];
-    else if (reply.ok) content = countOrRefused((await reply.json()).count);
+    else if (reply.ok) content = countOrRefused(count = (await reply.json()).count);
     else throw new Error(`status ${reply.status}`);
   } catch {
     content = [make("p", "state error", "Unavailable")];
@@ -272,6 +275,35 @@ async function runQuery(event) {
   if (mine !== latest) return;
   byId("submit").disabled = false;
   result.replaceChildren(...content);
+  if (count !== undefined) offerReport(ask);
+}
+
+/* The button is there only while an answer is on the page. */
+function offerReport(ask) {
+  answered = ask;
+  byId("download").hidden = !ask;
+  byId("download").textContent = "Download report";
+}
+
+async function downloadReport() {
+  const ask = answered, button = byId("download");
+  button.disabled = true;
+  let label = "Download report";
+  try {
+    const reply = await fetch("/report", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ask),
+    });
+    if (!reply.ok) throw new Error(`status ${reply.status}`);
+    const link = make("a"), address = URL.createObjectURL(await reply.blob());
+    link.href = address;
+    link.download = "clinguard-report.html";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(address), 10000);
+  } catch {
+    label = "Report unavailable";
+  }
+  button.disabled = false;
+  if (ask === answered) button.textContent = label;
 }
 
 // --- Data Quality ---------------------------------------------------------
@@ -411,6 +443,7 @@ function openPage(moveFocus) {
 
 byId("play-attacks").addEventListener("click", playAttacks);
 form.addEventListener("submit", runQuery);
+byId("download").addEventListener("click", downloadReport);
 form.addEventListener("input", () => { if (options) formChanged(); });
 form.addEventListener("reset", (event) => {
   event.preventDefault();

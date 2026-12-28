@@ -1,19 +1,19 @@
 """The query API. It returns counts and rules only: no records, IDs or dates."""
-import json
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
-from . import config, dashboard, question
+from . import config, dashboard, question, research_report
 from .guard import REFUSAL, GuardedStore
 from .ingest import DataError
 
 
 def create_app(out: str | Path, history_file: str | Path | None = None) -> FastAPI:
     app = FastAPI(title="ClinGuard", description="Count patients without seeing individuals.")
-    guarded = GuardedStore(out, history_file)
+    guarded, answered = GuardedStore(out, history_file), research_report.Answered(Path(out))
+    research_report.code_version()  # the version that is running, not one checked out later
 
     @app.post("/count")
     def count(filters: question.Filters):
@@ -21,7 +21,19 @@ def create_app(out: str | Path, history_file: str | Path | None = None) -> FastA
         n = guarded.count(filters)
         if n is None:
             return JSONResponse({"refused": REFUSAL}, status_code=403)
+        answered.add(filters)
         return {"count": n}
+
+    @app.post("/report", include_in_schema=False)
+    def report(filters: question.Filters):
+        """A printable page about a question already answered by /count."""
+        # A question not answered before stops here, so this is no second way to try one.
+        n = guarded.count(filters) if filters in answered else None
+        if n is None:
+            return JSONResponse({"refused": research_report.REFUSAL}, status_code=403)
+        page = research_report.build(guarded, Path(out), filters, n, quality())
+        return HTMLResponse(page, headers={
+            "Content-Disposition": 'attachment; filename="clinguard-report.html"', "Cache-Control": "no-store"})
 
     @app.get("/research-question")
     def research_question():
@@ -38,10 +50,7 @@ def create_app(out: str | Path, history_file: str | Path | None = None) -> FastA
     @app.get("/quality")
     def quality():
         """Rows in, kept and removed, and rows per rule."""
-        path = Path(out) / "run_report.json"
-        if not path.is_file():
-            raise DataError("there is no run report; run the pipeline first")
-        return hide_small_rows(json.loads(path.read_text(encoding="utf-8")))
+        return hide_small_rows(dashboard.read_run_report(Path(out)))
 
     dashboard.add_pages(app, guarded, Path(out))
     _add_error_replies(app)

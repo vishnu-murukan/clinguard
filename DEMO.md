@@ -10,7 +10,7 @@ Replace `PATH_TO_FOLDER` with your data folder. The times are from one Windows l
 
 | Command | Time | Expected |
 |---|---|---|
-| `python -m pytest` | A few minutes | 263 passed |
+| `python -m pytest` | A few minutes | 278 passed |
 | `python -m clinguard metamorphic --data PATH_TO_FOLDER` | 25 to 50 s | 5 of 5 passed |
 | `python -m clinguard attack --data PATH_TO_FOLDER` | About 30 s | 5 of 5 blocked, known limit got through |
 
@@ -80,11 +80,21 @@ and add random noise."
 
 **Say:** "This lowers the risk. It does not remove it, and the report shows where it still fails."
 
+## If there is time, or if asked: the report (20 s)
+
+On the Query page, click **Count patients**, then **Download report**, and open the file.
+
+**Expected:** 66 patients, all five steps, `Pandas check: Match`, the command, the code version and the data checksums.
+
+**Say:** "This is one page to print or share. It has only what the dashboard already shows, plus what is needed to run it
+again. A refused question gets no report, and a question pandas has not checked says so."
+
 ## If something goes wrong
 
 | Problem | Do this |
 |---|---|
 | The dashboard says Unavailable | Run the pipeline, then click Retry |
+| The button says Report unavailable | Click Count patients again, then Download report |
 | The Privacy page says Not run | Run the `attack` command, then reload |
 | `No module named ...` | Activate the environment again |
 | `the data folder is missing: ...` | Point to the folder that holds the four CSV files |

@@ -91,7 +91,7 @@ Then open `http://127.0.0.1:8000`. It works on this computer only and needs no i
 | Page | Shows |
 |---|---|
 | Overview | The patient field: one dot per patient, playing the steps to the answer. Also row totals and the checks |
-| Query | A form that counts patients through the guard |
+| Query | A form that counts patients through the guard, and a report to download |
 | Data Quality | Where the rows of each file went, and rows by rule |
 | Privacy | Leaks found, the minimum count and every attack result |
 
@@ -99,6 +99,14 @@ Then open `http://127.0.0.1:8000`. It works on this computer only and needs no i
 final state instead.
 
 Every new query is remembered by the guard, as in the API.
+
+**Download report** appears on the Query page after an answer. It saves one HTML page that prints on 1 to 2 A4 pages: the
+question, rules and codes, count, steps, data quality, privacy checks, and how to get the same result again.
+
+- A refused question has no report.
+- A step the dashboard does not show says "Not shown", because counting it would release something new.
+- The pipeline checks only the default question with pandas. Any other question says "Not checked".
+- The server remembers answered questions until it stops. After a restart, count again before downloading.
 
 ## 5. Other commands
 
@@ -165,6 +173,7 @@ clinguard/
   question.py, query.py       question files, and finding the patients
   guard.py, api.py            small-count guard and query API
   dashboard.py, static/       dashboard page
+  research_report.py          the report to download
   report.py, verify.py        run report, and the separate pandas check
   sample.py, badinputs.py, metamorphic.py, attack.py    self-checks on a sample
   lookups/                    lab units, drug names and dropdown names
